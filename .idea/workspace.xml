@@ -7,11 +7,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="9443b31e-fe11-4197-a5d5-2c1f3be1aed3" name="Default Changelist" comment="MNT update version">
+    <list default="true" id="9443b31e-fe11-4197-a5d5-2c1f3be1aed3" name="Default Changelist" comment="FIX use API4 call to retrieve last contribution record&#10;FIX remove payment link in case contribution is being deleted">
+      <change beforePath="$PROJECT_DIR$/../org.stadtlandbeides.itemmanager/.claude/settings.local.json" beforeDir="false" afterPath="$PROJECT_DIR$/../org.stadtlandbeides.itemmanager/.claude/settings.local.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../org.stadtlandbeides.itemmanager/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/../org.stadtlandbeides.itemmanager/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/php.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/php.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/CRM/MembershipExtras/Form/RecurringContribution/AddMembershipLineItem.php" beforeDir="false" afterPath="$PROJECT_DIR$/CRM/MembershipExtras/Form/RecurringContribution/AddMembershipLineItem.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/CRM/MembershipExtras/Service/MembershipInstalmentsHandler.php" beforeDir="false" afterPath="$PROJECT_DIR$/CRM/MembershipExtras/Service/MembershipInstalmentsHandler.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/membershipextras.php" beforeDir="false" afterPath="$PROJECT_DIR$/membershipextras.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/js/paymentPlanToggler.js" beforeDir="false" afterPath="$PROJECT_DIR$/js/paymentPlanToggler.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/templates/CRM/Member/Form/MembershipType/Colour.tpl" beforeDir="false" afterPath="$PROJECT_DIR$/templates/CRM/Member/Form/MembershipType/Colour.tpl" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -78,21 +80,21 @@
     <option name="showLibraryContents" value="true" />
     <option name="showMembers" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Constants": "true",
-    "JavaScript Debug.membershipextras.php.executor": "Run",
-    "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "master",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "ml.llm.LLMConfigurable",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Constants&quot;: &quot;true&quot;,
+    &quot;JavaScript Debug.membershipextras.php.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;ml.llm.LLMConfigurable&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/CRM/MembershipExtras/Hook/Post" />
@@ -168,7 +170,10 @@
       <workItem from="1743349032908" duration="3814000" />
       <workItem from="1745234712141" duration="3371000" />
       <workItem from="1745426540349" duration="7790000" />
-      <workItem from="1745449171616" duration="5451000" />
+      <workItem from="1745449171616" duration="6345000" />
+      <workItem from="1746280425591" duration="4198000" />
+      <workItem from="1765118792508" duration="225000" />
+      <workItem from="1795950356883" duration="416000" />
     </task>
     <task id="LOCAL-00001" summary="ENH Introduce prototype to switch to itemmanager settings">
       <created>1673122201449</created>
@@ -261,7 +266,15 @@
       <option name="project" value="LOCAL" />
       <updated>1739781259602</updated>
     </task>
-    <option name="localTasksCounter" value="13" />
+    <task id="LOCAL-00013" summary="FIX use API4 call to retrieve last contribution record&#10;FIX remove payment link in case contribution is being deleted">
+      <option name="closed" value="true" />
+      <created>1745455884252</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1745455884252</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -292,7 +305,8 @@
     <MESSAGE value="MNT make style for payment more intuitiv" />
     <MESSAGE value="ENH integrate the reverse logic into storing lineitems" />
     <MESSAGE value="MNT update version" />
-    <option name="LAST_COMMIT_MESSAGE" value="MNT update version" />
+    <MESSAGE value="FIX use API4 call to retrieve last contribution record&#10;FIX remove payment link in case contribution is being deleted" />
+    <option name="LAST_COMMIT_MESSAGE" value="FIX use API4 call to retrieve last contribution record&#10;FIX remove payment link in case contribution is being deleted" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -551,6 +565,11 @@
           <url>file://$PROJECT_DIR$/../Stadt-Land-Beides/JML3/media/civicrm/ext/uk.co.compucorp.membershipextras/membershipextras.php</url>
           <line>186</line>
           <option name="timeStamp" value="302" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="php">
+          <url>file://$PROJECT_DIR$/../Stadt-Land-Beides/JML3/administrator/components/com_civicrm/civicrm/CRM/Case/BAO/Case.php</url>
+          <line>54</line>
+          <option name="timeStamp" value="303" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

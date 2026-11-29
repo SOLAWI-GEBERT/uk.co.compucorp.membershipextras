@@ -81,7 +81,7 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
         let isPriceSet = isPriceSetSelected();
         if (isPriceSet) {
           let selectedPriceFieldValues = getSelectedPriceFieldValues();
-          if (jQuery.isEmptyObject(selectedPriceFieldValues)) {
+          if ($.isEmptyObject(selectedPriceFieldValues)) {
             return;
           }
           let params = {};
@@ -181,7 +181,7 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
       };
       if (isPriceSet) {
         let selectedPriceFieldValues = getSelectedPriceFieldValues();
-        if (jQuery.isEmptyObject(selectedPriceFieldValues)) {
+        if ($.isEmptyObject(selectedPriceFieldValues)) {
           return;
         }
         params.price_field_values = selectedPriceFieldValues;
@@ -451,9 +451,7 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
      * @param {object} callBack 
      */
     function waitForElement($, elementPath, callBack) {
-      console.debug(elementPath);
-      console.debug(document.querySelector(elementPath));
-      if(document.querySelector(elementPath) == null) return;s
+      if (document.querySelector(elementPath) == null) return;
       (new MutationObserver(function(mutations) {
         callBack($(elementPath));
       })).observe(document.querySelector(elementPath), {

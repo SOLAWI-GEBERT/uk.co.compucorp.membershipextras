@@ -14,7 +14,7 @@
   }
 
   function initColorPicker() {
-    jQuery('#membership_colour').spectrum({
+    CRM.$('#membership_colour').spectrum({
       showInput: true,
       preferredFormat: "hex3",
       // color: "#ECC",
