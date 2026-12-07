@@ -2,8 +2,8 @@
 
 /**
  * Manages and configure entities during installation, uninstallation,
- * enabling and disabling the extension. Also includes the code
- * to run the upgrade steps defined in Upgrader/Steps/ directory.
+ * enabling and disabling the extension, and defines the database upgrade
+ * steps (upgrade_NNNN methods, see upgrade_1000()).
  */
 class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
 
@@ -74,35 +74,43 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
     }
   }
 
-
-
   /**
-   * This is a callback for running step upgraders from the queue
+   * Baseline revision of the upgrade tracking.
    *
-   * @param CRM_Queue_TaskContext $context
-   * @param \object $step
+   * How database upgrades work for this extension:
    *
-   * @return true
-   *   The queue requires that true is returned on successful upgrade, but we
-   *   use exceptions to indicate an error instead.
+   * - info.xml uses CiviMix\Schema\Membershipextras\AutomaticUpgrader, which
+   *   delegates to this class. It only accepts the standard revision model of
+   *   CRM_Extension_Upgrader_Base: overriding getRevisions(),
+   *   hasPendingRevisions(), enqueuePendingRevisions(), getCurrentRevision(),
+   *   setCurrentRevision(), appendTask() or onUpgrade() throws an exception
+   *   ("AutomaticUpgrader is not compatible with ...").
+   * - Each upgrade step therefore is a method named upgrade_NNNN() returning
+   *   TRUE. CiviCRM runs pending steps in numeric order (Administer >
+   *   System Settings > Extensions > upgrade, or API3 Extension.upgrade) and
+   *   stores the last applied number in civicrm_extension.schema_version.
+   * - A fresh installation records the highest revision without running the
+   *   steps (see CRM_Extension_Upgrader_Base::onPostInstall()).
+   * - Larger steps may keep their logic in a class in Upgrader/Steps/ and call
+   *   it from the method, e.g.:
+   *
+   *     public function upgrade_1001(): bool {
+   *       (new CRM_MembershipExtras_Upgrader_Steps_Step1001())->apply();
+   *       return TRUE;
+   *     }
+   *
+   * Revision 1000 is intentionally empty. Between 2024-12-09 (commit 91b5d5a)
+   * and this revision the upgrade steps were not registered with CiviCRM, so
+   * installations of that period have no stored revision. Their database
+   * already matches the code, so they must not re-run the legacy upstream
+   * steps 0007/0008 (Step0008 recalculated next_sched_contribution_date for
+   * all offline payment plans and would overwrite live data). Running this
+   * empty step once records the baseline; new steps start at 1001.
+   *
+   * @return bool
    */
-  public static function runStepUpgrade($context, $step) {
-    $step->apply();
+  public function upgrade_1000(): bool {
     return TRUE;
-  }
-
-  /**
-   * Gets the PEAR style classname from an upgrader file
-   *
-   * @param $file
-   *
-   * @return string
-   */
-  private function getUpgraderClassnameFromFile($file) {
-    $file = str_replace(realpath(__DIR__ . '/../../'), '', $file);
-    $file = str_replace('.php', '', $file);
-    $file = str_replace('/', '_', $file);
-    return ltrim($file, '_');
   }
 
 }
