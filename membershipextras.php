@@ -126,7 +126,9 @@ function membershipextras_civicrm_post($op, $objectName, $objectId, &$objectRef)
     $entityFinancialTrxnHook->updatePaymentPlanStatus();
   }
 
-  if ($objectName === 'ContributionRecur') {
+  // Only on create/edit: the handler updates line item end dates of the stored
+  // payment plan. On delete the record is gone (and core passes a DAO, not a BAO).
+  if ($objectName === 'ContributionRecur' && in_array($op, ['create', 'edit'], TRUE)) {
     $contributionRecurPostHook = new CRM_MembershipExtras_Hook_Post_ContributionRecur($objectRef);
     $contributionRecurPostHook->postProcess();
   }

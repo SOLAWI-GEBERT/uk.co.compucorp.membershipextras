@@ -16,9 +16,10 @@ class CRM_MembershipExtras_Hook_Post_ContributionRecur {
   /**
    * CRM_MembershipExtras_Hook_Post_ContributionRecur constructor.
    *
-   * @param \CRM_Contribute_BAO_ContributionRecur $contributionBAO
+   * @param \CRM_Contribute_DAO_ContributionRecur $contributionBAO
+   *   The stored record; core may pass the DAO instead of the BAO.
    */
-  public function __construct(CRM_Contribute_BAO_ContributionRecur $contributionBAO) {
+  public function __construct(CRM_Contribute_DAO_ContributionRecur $contributionBAO) {
     $this->contributionRecurBAO = CRM_Contribute_BAO_ContributionRecur::findById($contributionBAO->id);
   }
 
