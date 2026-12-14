@@ -115,6 +115,25 @@ function membershipextras_civicrm_pre($op, $objectName, $id, &$params) {
 
     }
 
+  // Remember the SEPA mandates of a contact that is deleted permanently, the
+  // post hook removes them once the contact is really gone.
+  if ($op == 'delete' && $id && in_array($objectName, ['Individual', 'Organization', 'Household', 'Contact'], TRUE)
+    && CRM_Core_DAO::checkTableExists('civicrm_sdd_mandate')) {
+    $mandates = CRM_Core_DAO::executeQuery('SELECT id FROM civicrm_sdd_mandate WHERE contact_id = %1', [1 => [(int) $id, 'Integer']])->fetchAll();
+    Civi::$statics['membershipextras']['contact_mandates'][(int) $id] = array_column($mandates, 'id');
+  }
+
+  // The core API deletes a membership type together with its memberships
+  // (FK CASCADE) and leaves their line items behind: refuse it.
+  if ($objectName === 'MembershipType' && $op == 'delete' && $id) {
+    $count = (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_membership WHERE membership_type_id = %1', [
+      1 => [(int) $id, 'Integer'],
+    ]);
+    if ($count > 0) {
+      throw new CRM_Core_Exception(ts('The membership type cannot be deleted: %1 membership(s) still use it.', [1 => $count]));
+    }
+  }
+
 }
 
 /**
@@ -136,6 +155,15 @@ function membershipextras_civicrm_post($op, $objectName, $objectId, &$objectRef)
   if ($objectName == 'MembershipPayment') {
     $membershipPaymentPostHook = new CRM_MembershipExtras_Hook_Post_MembershipPayment($op, $objectId, $objectRef);
     $membershipPaymentPostHook->postProcess();
+  }
+
+  // A permanently deleted contact leaves its SEPA mandates without contact
+  // (FK SET NULL) and without recurring contribution: remove them.
+  if ($op === 'delete' && in_array($objectName, ['Individual', 'Organization', 'Household', 'Contact'], TRUE)
+    && !empty(Civi::$statics['membershipextras']['contact_mandates'][$objectId])) {
+    $mandateIds = implode(',', array_map('intval', Civi::$statics['membershipextras']['contact_mandates'][$objectId]));
+    CRM_Core_DAO::executeQuery("DELETE FROM civicrm_sdd_mandate WHERE id IN ($mandateIds) AND contact_id IS NULL");
+    unset(Civi::$statics['membershipextras']['contact_mandates'][$objectId]);
   }
 
 
@@ -289,6 +317,13 @@ function membershipextras_civicrm_validateForm($formName, &$fields, &$files, &$f
   }
 
   $formAction = $form->getAction();
+  if ($formName === 'CRM_Member_Form_Membership' && ($formAction & CRM_Core_Action::DELETE)) {
+    $membershipId = $form->getVar('_id') ?: CRM_Utils_Request::retrieve('id', 'Positive');
+    $blocking = $membershipId ? CRM_MembershipExtras_Hook_Post_MembershipPaymentPlanDelete::getBlockingMandates($membershipId) : [];
+    if (!empty($blocking)) {
+      $errors['_qf_default'] = CRM_MembershipExtras_Hook_Post_MembershipPaymentPlanDelete::getBlockingMessage($blocking);
+    }
+  }
   $isNewMembershipForm = ($formName === 'CRM_Member_Form_Membership' && ($formAction & CRM_Core_Action::ADD));
   $isPaymentPlanPayment = CRM_MembershipExtras_Helper_InstalmentSchedule::isPaymentPlanPayment();
   if ($isNewMembershipForm && $isPaymentPlanPayment) {

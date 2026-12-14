@@ -57,8 +57,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_Contribution 
     $this->assignInstalmentDetails();
     $this->handleContributionLineItems();
     $this->instalmentAmountCalculator = $this->getInstalmentAmountCalculator($this->membershipTypeLineItems, $this->periodType);
-    $reverse = CRM_Utils_Request::retrieve('payment_plan_reverse', 'Boolean');
-    $this->reverse = $reverse != null ? (bool) $reverse : FALSE;
+    $this->reverse = self::retrieveReverse();
 
   }
 
@@ -326,12 +325,9 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_Contribution 
    * Sets Contribution status to pending and set it to pay later
    */
   public function setContributionToPayLater() {
-    $statusId = civicrm_api3('OptionValue', 'get', [
-      'sequential' => 1,
-      'return' => ["value"],
-      'option_group_id' => "contribution_status",
-      'label' => "Pending",
-    ])['values'][0]['value'];
+    // By name: the label depends on the language ("Pending" is "Ausstehend" in German).
+    $statusId = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending');
+
     if (!empty($statusId)) {
       $this->params['contribution_status_id'] = $statusId;
       $this->params['is_pay_later'] = TRUE;

@@ -127,6 +127,16 @@ class CRM_MembershipExtras_Hook_PostProcess_MembershipPaymentPlanProcessor
         ])['values'][0]['contribution_id.contribution_recur_id'];
 
         $this->recurContributionID = $recurContributionID;
+
+        // The core only links the membership to the plan when the first
+        // instalment is completed. Instalments are saved as pending, so the
+        // link is written here.
+        if (!empty($membershipID) && !empty($recurContributionID)) {
+            CRM_Core_DAO::executeQuery(
+                'UPDATE civicrm_membership SET contribution_recur_id = %1 WHERE id = %2 AND contribution_recur_id IS NULL',
+                [1 => [(int) $recurContributionID, 'Integer'], 2 => [(int) $membershipID, 'Integer']]
+            );
+        }
     }
 
     /**

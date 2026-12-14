@@ -43,32 +43,69 @@ class CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule {
   }
 
   /**
-   * Gets frequency interval by schedule
+   * Number of Itemmanager periods (months) one instalment covers.
    *
-   * For example, if schedule is quaterly interval shall be 3
-   * if schedule is annual or monthly interval shall be 1.
+   * @param string $schedule
    *
-   * @param $schedule
    * @return int
    */
-  public static function getFrequencyInterval($schedule) {
-    return 1;
+  public static function getPeriodsPerInstalment($schedule) {
+    switch ($schedule) {
+      case InstalmentsScheduleService::QUARTERLY:
+        return 3;
+
+      case InstalmentsScheduleService::ANNUAL:
+        return 12;
+
+      default:
+        return 1;
+    }
   }
 
   /**
-   * Gets frequency unit by schedule and interval
+   * Number of instalments for the given number of Itemmanager periods.
    *
-   * If schedule is annual and frequency is 1
-   * the frequency unit shall be year and,
-   * quarterly or monthly the frequeny unit
-   * will always be month.
+   * @param int $periods
+   * @param string $schedule
    *
-   * @param $schedule
-   * @param $interval
+   * @return int
+   * @throws CRM_Core_Exception
+   */
+  public static function getInstalmentCountForPeriods($periods, $schedule) {
+    $step = self::getPeriodsPerInstalment($schedule);
+    $periods = (int) $periods;
+    if ($periods < $step || $periods % $step !== 0) {
+      throw new CRM_Core_Exception(ts('The schedule "%1" does not fit the %2 periods of the Itemmanager period (must be a multiple of %3).', [
+        1 => $schedule,
+        2 => $periods,
+        3 => $step,
+      ]));
+    }
+
+    return intdiv($periods, $step);
+  }
+
+  /**
+   * Gets the frequency interval of the schedule.
+   *
+   * @param string $schedule
+   *
+   * @return int
+   */
+  public static function getFrequencyInterval($schedule) {
+    return CRM_MembershipExtras_Helper_InstalmentSchedule::getFrequencyInterval($schedule);
+  }
+
+  /**
+   * Gets the frequency unit of the schedule.
+   *
+   * @param string $schedule
+   * @param int $interval
+   *
    * @return string
    */
   public static function getFrequencyUnit($schedule, $interval) {
-    return 'month';
+    return CRM_MembershipExtras_Helper_InstalmentSchedule::getFrequencyUnit($schedule, $interval);
   }
 
   /**

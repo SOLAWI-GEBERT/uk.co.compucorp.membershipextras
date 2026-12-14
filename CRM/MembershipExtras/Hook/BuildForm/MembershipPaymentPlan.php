@@ -38,6 +38,30 @@ class CRM_MembershipExtras_Hook_BuildForm_MembershipPaymentPlan {
    */
   public function buildForm() {
     $this->addPaymentPlanSection();
+    $this->forcePendingFirstInstalment();
+  }
+
+  /**
+   * Instalments of a payment plan are always saved as pending.
+   *
+   * The status field is hidden on the payment plan tab but still submitted
+   * with its default "Completed". The core form would then record a payment
+   * of the whole plan amount on the first instalment, which also extends the
+   * membership by another period.
+   */
+  private function forcePendingFirstInstalment() {
+    if (!CRM_MembershipExtras_Helper_InstalmentSchedule::isPaymentPlanPayment()
+      || !$this->form->elementExists('contribution_status_id')) {
+      return;
+    }
+
+    $pendingId = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending');
+    if (empty($pendingId)) {
+      return;
+    }
+
+    $this->form->getElement('contribution_status_id')->setValue($pendingId);
+    $this->form->_submitValues['contribution_status_id'] = $pendingId;
   }
 
   /**

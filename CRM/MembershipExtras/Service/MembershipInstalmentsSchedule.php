@@ -246,6 +246,12 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
     else {
       $this->instalmentCalculator = new InstalmentAmountCalculator(new RollingPeriodCalculator($this->membershipTypes), $this->reverse);
     }
+
+    if (SettingsManager::getAllowItemmanager()) {
+      $this->instalmentCalculator->setPeriodsPerInstalment(
+        CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getPeriodsPerInstalment($this->schedule)
+      );
+    }
   }
 
   /**

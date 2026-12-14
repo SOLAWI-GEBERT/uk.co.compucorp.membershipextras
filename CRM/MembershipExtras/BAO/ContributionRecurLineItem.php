@@ -15,6 +15,12 @@ class CRM_MembershipExtras_BAO_ContributionRecurLineItem extends CRM_MembershipE
     $entityName = 'ContributionRecurLineItem';
     $hook = empty($params['id']) ? 'create' : 'edit';
 
+    // A new line is not removed unless stated (the column default of older
+    // installations is TRUE).
+    if ($hook === 'create' && !isset($params['is_removed'])) {
+      $params['is_removed'] = 0;
+    }
+
     CRM_Utils_Hook::pre($hook, $entityName, $params['id'], $params);
     $instance = new $className();
     $instance->copyValues($params);

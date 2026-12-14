@@ -74,7 +74,12 @@ trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
 
         $reverse = (bool)$resultData['ItemManagerPeriod']['reverse'];
 
-        return [$resultData['InstalmentInterval'], $reverse];
+        $instalmentCount = CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getInstalmentCountForPeriods(
+          $resultData['InstalmentInterval'],
+          $schedule
+        );
+
+        return [$instalmentCount, $reverse];
 
     }
     else

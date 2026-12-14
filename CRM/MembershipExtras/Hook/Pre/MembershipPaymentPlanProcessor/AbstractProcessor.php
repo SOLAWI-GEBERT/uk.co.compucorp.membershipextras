@@ -78,6 +78,32 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_AbstractProce
   }
 
   /**
+   * Number of Itemmanager periods one instalment covers (1 without Itemmanager).
+   *
+   * @return int
+   */
+  protected function getPeriodsPerInstalment() {
+    if (!SettingsManager::getAllowItemmanager()) {
+      return 1;
+    }
+
+    return CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getPeriodsPerInstalment($this->paymentPlanSchedule);
+  }
+
+  /**
+   * The amounts sent by the membership form are always those of the whole
+   * plan: the form total is set from the schedule preview, which already
+   * applied the "reverse" (price per period) logic. So the amount of one
+   * instalment is always the form amount divided by the number of
+   * instalments, and "reverse" must not be applied a second time here.
+   *
+   * @return bool
+   */
+  public static function retrieveReverse() {
+    return FALSE;
+  }
+
+  /**
    * Asigns instalments count, instalments frequency,
    * instalment frequency unit from payment plan schedule param
    *
@@ -86,8 +112,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_AbstractProce
    */
   protected function assignInstalmentDetails() {
     $this->paymentPlanSchedule = CRM_Utils_Request::retrieve('payment_plan_schedule', 'String');
-    $reverse = CRM_Utils_Request::retrieve('payment_plan_reverse', 'Boolean');
-    $this->reverse = $reverse != null ? (bool) $reverse : FALSE    ;
+    $this->reverse = self::retrieveReverse();
     if (SettingsManager::getAllowItemmanager())
     {
         $storage = json_decode(CRM_Utils_Request::retrieve('payment_plan_datastorage', 'String'), true);
@@ -112,6 +137,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_AbstractProce
     }
 
     $instalmentAmountCalculator = new InstalmentAmountCalculator($calculator, $this->reverse);
+    $instalmentAmountCalculator->setPeriodsPerInstalment($this->getPeriodsPerInstalment());
     $instalmentAmountCalculator->getCalculator()->calculate();
 
     return $instalmentAmountCalculator;

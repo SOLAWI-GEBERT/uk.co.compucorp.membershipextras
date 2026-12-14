@@ -24,6 +24,33 @@ class CRM_MembershipExtras_Service_MembershipInstalmentAmountCalculator {
   }
 
   /**
+   * Number of price periods one instalment covers. Only relevant for
+   * "reverse" prices (price per period): the instalment is the price times
+   * this number.
+   *
+   * @var int
+   */
+  private $periodsPerInstalment = 1;
+
+  /**
+   * @param int $periodsPerInstalment
+   */
+  public function setPeriodsPerInstalment($periodsPerInstalment) {
+    $this->periodsPerInstalment = max(1, (int) $periodsPerInstalment);
+  }
+
+  /**
+   * Divisor that turns the price into the amount of one instalment.
+   *
+   * @param int $instalmentCount
+   *
+   * @return float
+   */
+  private function getDivisor($instalmentCount) {
+    return $this->reverse ? 1 / $this->periodsPerInstalment : (float) $instalmentCount;
+  }
+
+  /**
    * @return \CRM_MembershipExtras_Service_MembershipPeriodType_PeriodTypeCalculatorInterface
    */
   public function getCalculator() {
@@ -42,9 +69,9 @@ class CRM_MembershipExtras_Service_MembershipInstalmentAmountCalculator {
    */
   public function calculateInstalmentAmount(int $instalmentCount) {
     $instalment = new CRM_MembershipExtras_DTO_ScheduleInstalmentAmount();
-    $period = $this->reverse ? 1 : $instalmentCount;
+    $period = $this->getDivisor($instalmentCount);
     $lineItems = $this->calculator->getLineItems();
-    if ($instalmentCount != 1) {
+    if ($period != 1) {
       $lineItems = $this->setLineItemsAmountPerInstalment($lineItems, $period);
     }
     $instalment->setLineItems($lineItems);
@@ -72,7 +99,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentAmountCalculator {
    * @param int $instalmentCount
    * @return array
    */
-  private function setLineItemsAmountPerInstalment(array $lineItems, int $instalmentCount) {
+  private function setLineItemsAmountPerInstalment(array $lineItems, float $instalmentCount) {
     $newInstalmentLineItems = [];
     foreach ($lineItems as $lineItem) {
       $instalmentUnitPrice = $this->calculateSingleInstalmentAmount($lineItem->getUnitPrice(), $instalmentCount);
@@ -109,7 +136,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentAmountCalculator {
     $totalNonMembershipPriceFieldValueAmount = 0;
     $totalNonMembershipPriceFieldValueTaxAmount = 0;
     $nonMembershipPriceFieldValueLineItems = [];
-    $period = $this->reverse ? 1 : $instalmentCount;
+    $period = $this->getDivisor($instalmentCount);
     foreach ($nonMembershipPriceFieldValues as $priceFieldValue) {
       $quantity = $priceFieldValue['quantity'];
       $amount = $priceFieldValue['values']['amount'];

@@ -87,7 +87,7 @@ return [
       'required' => TRUE,
       'description' => E::ts('If the line-item has been marked as removed or not.'),
       'add' => '5.0',
-      'default' => TRUE,
+      'default' => FALSE,
     ],
   ],
 ];

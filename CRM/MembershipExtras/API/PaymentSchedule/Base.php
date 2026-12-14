@@ -29,7 +29,7 @@ abstract class CRM_MembershipExtras_API_PaymentSchedule_Base {
       CRM_MembershipExtras_Service_MembershipInstalmentsSchedule::QUARTERLY,
       CRM_MembershipExtras_Service_MembershipInstalmentsSchedule::ANNUAL,
     ])) {
-      throw API_Exception('The selected schedule is not monthly, quarterly or annual');
+      throw new CRM_Core_Exception('The selected schedule is not monthly, quarterly or annual');
     }
   }
 

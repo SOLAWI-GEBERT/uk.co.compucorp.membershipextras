@@ -9,8 +9,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_LineItem exte
   public function __construct(&$params) {
     $this->params = &$params;
     $this->assignInstalmentDetails();
-    $reverse = CRM_Utils_Request::retrieve('payment_plan_reverse', 'Boolean');
-    $this->reverse = $reverse != null ? (bool) $reverse : FALSE;
+    $this->reverse = self::retrieveReverse();
   }
 
   /**
@@ -63,7 +62,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_LineItem exte
    */
   private function handleNonMembershipTypeLineItem() {
     $instalmentCount = $this->getInstalmentCount();
-    $period = $this->reverse ? 1 : $instalmentCount;
+    $period = $this->reverse ? 1 / $this->getPeriodsPerInstalment() : $instalmentCount;
     $this->params['line_total'] = $this->calculateSingleInstalmentAmount($this->params['line_total'], $period);
     $this->params['unit_price'] = $this->calculateSingleInstalmentAmount($this->params['unit_price'], $period);
     if (!empty($this->params['tax_amount'])) {

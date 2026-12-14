@@ -134,11 +134,19 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsHandler {
      */
   public function updateRecuringContributionInstalmentCount() {
 
-      if ($this->instalmentsCount == $this->currentRecurContribution['installments']) return;
+      // Deselected instalments are not created: count what really exists,
+      // otherwise the plan can never be completed.
+      $created = (int) CRM_Core_DAO::singleValueQuery(
+        'SELECT COUNT(*) FROM civicrm_contribution WHERE contribution_recur_id = %1 AND is_template = 0',
+        [1 => [(int) $this->currentRecurContribution['id'], 'Integer']]
+      );
+      $instalments = $created > 0 ? $created : $this->instalmentsCount;
+
+      if ($instalments == $this->currentRecurContribution['installments']) return;
 
       civicrm_api3('ContributionRecur', 'create', [
           'sequential' => 1,
-          'installments' => $this->instalmentsCount,
+          'installments' => $instalments,
           'id' => $this->currentRecurContribution['id'],
       ]);
 
