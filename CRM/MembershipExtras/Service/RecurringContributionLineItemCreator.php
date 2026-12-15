@@ -9,8 +9,6 @@ class CRM_MembershipExtras_Service_RecurringContributionLineItemCreator {
 
   private $recurContribution;
 
-  private $calculateAutorenewalFlag = FALSE;
-
   public function __construct($recurContributionID) {
     $this->recurContributionID = $recurContributionID;
     $this->setRecurContribution();
@@ -28,16 +26,6 @@ class CRM_MembershipExtras_Service_RecurringContributionLineItemCreator {
     }
 
     $this->recurContribution = $recurContribution['values'][0];
-  }
-
-  /**
-   * When called, it will force the class
-   * to calculate the auto-renew flag if
-   * it should be set or not when
-   * creating the line items.
-   */
-  public function forceAutorenewalFlagCalculation() {
-    $this->calculateAutorenewalFlag = TRUE;
   }
 
   public function create() {
@@ -131,11 +119,6 @@ class CRM_MembershipExtras_Service_RecurringContributionLineItemCreator {
   }
 
   private function createRecurLineItem($lineItemParams, $lineStartDate) {
-    $autoRenew = TRUE;
-    if ($this->calculateAutorenewalFlag) {
-      $autoRenew = $this->calculateAutorenewalFlag($lineItemParams);
-    }
-
     unset($lineItemParams['id']);
     $lineItemCopy = civicrm_api3('LineItem', 'create', $lineItemParams);
 
@@ -143,7 +126,8 @@ class CRM_MembershipExtras_Service_RecurringContributionLineItemCreator {
       'contribution_recur_id' => $this->recurContributionID,
       'line_item_id' => $lineItemCopy['id'],
       'start_date' => $lineStartDate,
-      'auto_renew' => $autoRenew,
+      // Auto-renewal has been removed; renewals are done by the Itemmanager.
+      'auto_renew' => 0,
     ]);
   }
 
@@ -159,19 +143,6 @@ class CRM_MembershipExtras_Service_RecurringContributionLineItemCreator {
     }
 
     return 0;
-  }
-
-  private function calculateAutorenewalFlag($lineItemParams) {
-    if ($lineItemParams['entity_table'] != 'civicrm_membership') {
-      return FALSE;
-    }
-
-    $autoRenew = TRUE;
-    if (empty($lineItemParams['api.Membership.get']['values'][0]['contribution_recur_id'])) {
-      $autoRenew = FALSE;
-    }
-
-    return $autoRenew;
   }
 
 }

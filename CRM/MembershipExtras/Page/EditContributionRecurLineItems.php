@@ -34,26 +34,11 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
   private $currentLineItemMembershipTypes = [];
 
   /**
-   * Contains the list of all next line items
-   * membership types
-   *
-   * @var array
-   */
-  private $nextLineItemMembershipTypes = [];
-
-  /**
    * List of line items for current period.
    *
    * @var array
    */
   private $currentPeriodLineItems = [];
-
-  /**
-   * List of line items for next period.
-   *
-   * @var array
-   */
-  private $nextPeriodLineItems = [];
 
   /**
    * Cache of memberships that have been loaded into the page.
@@ -79,9 +64,7 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
     $this->financialTypes = $this->getFinancialTypes();
     $this->setAllMembershipTypes();
     $this->currentPeriodLineItems = $this->getCurrentPeriodLineItems();
-    $this->nextPeriodLineItems = $this->getNextPeriodLineItems();
     $this->setCurrentLineItemMembershipTypes();
-    $this->setNextLineItemMembershipTypes();
   }
 
   /**
@@ -143,28 +126,6 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
     return $allowedTypes;
   }
 
-  private function getNextTabMembershipTypes() {
-    $allowedTypes = $this->allMembershipTypes;
-    foreach ($allowedTypes as $key => $type) {
-      $lineItemIndex = array_search($type['member_of_contact_id'], array_column($this->currentLineItemMembershipTypes, 'org_id'));
-      if ($lineItemIndex !== FALSE) {
-        $lineItemType = $this->currentLineItemMembershipTypes[$lineItemIndex];
-        if ($lineItemType['is_autorenew']) {
-          unset($allowedTypes[$key]);
-          continue;
-        }
-      }
-
-      $lineItemIndex = array_search($type['member_of_contact_id'], array_column($this->nextLineItemMembershipTypes, 'org_id'));
-      if ($lineItemIndex !== FALSE) {
-        unset($allowedTypes[$key]);
-        continue;
-      }
-    }
-
-    return $allowedTypes;
-  }
-
   /**
    * Obtains membership type data for the given membership ID.
    *
@@ -192,24 +153,6 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
     return $this->membershipTypesCache[$membershipID];
   }
 
-  private function getMembershipTypeFromPriceFieldValue($priceFieldValueId) {
-    $priceFieldMembershipType = civicrm_api3('PriceFieldValue', 'get', [
-      'sequential' => 1,
-      'id' => $priceFieldValueId,
-      'options' => ['sort' => 'id desc'],
-    ]);
-
-    if (!empty($priceFieldMembershipType['values'][0]['membership_type_id'])) {
-      $lineItemMembershipTypeId = $priceFieldMembershipType['values'][0]['membership_type_id'];
-      return civicrm_api3('MembershipType', 'get', [
-        'sequential' => 1,
-        'id' => $lineItemMembershipTypeId,
-      ])['values'][0];
-    }
-
-    return NULL;
-  }
-
   /**
    * @inheritdoc
    */
@@ -224,18 +167,14 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
 
     $currentPeriodEndDate = $this->calculateCurrentPeriodEndDate();
     $this->assign('periodEndDate', $currentPeriodEndDate);
-    $this->assign('nextPeriodStartDate', $this->calculateNextPeriodStartDate($currentPeriodEndDate));
     $this->assign('largestMembershipEndDate', $this->getLargestMembershipEndDate($this->currentPeriodLineItems));
 
     $this->assign('currentPeriodMembershipTypes', $this->getCurrentTabMembershipTypes());
-    $this->assign('nextPeriodMembershipTypes', $this->getNextTabMembershipTypes());
 
     $this->assign('lineItems', $this->currentPeriodLineItems);
 
-    $this->assign('showNextPeriodTab', $this->showNextPeriodTab());
     $this->assign('financialTypes', $this->financialTypes);
     $this->assign('currencySymbol', $this->getCurrencySymbol());
-    $this->assign('nextPeriodLineItems', $this->nextPeriodLineItems);
 
     parent::run();
   }
@@ -267,27 +206,11 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
 
       $typeDetails = [];
 
-      $typeDetails['is_autorenew'] = $lineItem['auto_renew'];
-
       $lineItemMembershipType = $this->getMembershipTypeFromMembershipID($lineItem['entity_id']);
       $typeDetails['name'] = $lineItemMembershipType['name'];
       $typeDetails['org_id'] = $lineItemMembershipType['member_of_contact_id'];
 
       $this->currentLineItemMembershipTypes[] = $typeDetails;
-    }
-  }
-
-  private function setNextLineItemMembershipTypes() {
-    foreach ($this->nextPeriodLineItems as $lineItem) {
-      $typeDetails = [];
-
-      $lineItemMembershipType = $this->getMembershipTypeFromPriceFieldValue($lineItem['price_field_value_id']);
-      if (!empty($lineItemMembershipType)) {
-        $typeDetails['name'] = $lineItemMembershipType['name'];
-        $typeDetails['org_id'] = $lineItemMembershipType['member_of_contact_id'];
-
-        $this->nextLineItemMembershipTypes[] = $typeDetails;
-      }
     }
   }
 
@@ -341,55 +264,6 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
     }
 
     return isset($earliestDate) ? $earliestDate->format('Y-m-d') : '';
-  }
-
-  /**
-   * Obtains list of line items for the next period.
-   *
-   * @return array
-   */
-  private function getNextPeriodLineItems() {
-    $conditions = [
-      'auto_renew' => TRUE,
-      'is_removed' => 0,
-    ];
-
-    $installments = CRM_Utils_Array::value('installments', $this->contribRecur, 0);
-    if ($installments <= 1) {
-      $conditions['end_date'] = ['IS NULL' => 1];
-    }
-
-    $nextLineItems = $this->getLineItems($conditions);
-
-    foreach ($nextLineItems as &$nextLineItem) {
-      if (!empty($nextLineItem['related_membership']['id'])) {
-        $relatedMembershipId = $nextLineItem['related_membership']['id'];
-
-        $autoUpgradableMembershipChecker = new CRM_MembershipExtras_Service_AutoUpgradableMembershipChecker();
-        $upgradedMembershipTypeId = $autoUpgradableMembershipChecker->calculateMembershipTypeToUpgradeTo($relatedMembershipId);
-
-        if (!empty($upgradedMembershipTypeId)) {
-          $membershipType = civicrm_api3('MembershipType', 'get', [
-            'sequential' => 1,
-            'return' => ['name', 'minimum_fee', 'financial_type_id'],
-            'id' => $upgradedMembershipTypeId,
-          ]);
-
-          if (!empty($membershipType['values'][0])) {
-            $membershipType = $membershipType['values'][0];
-            $nextLineItem['label'] = $membershipType['name'];
-            $nextLineItem['line_total'] = MoneyUtilities::roundToCurrencyPrecision($membershipType['minimum_fee'] / $installments);
-            $nextLineItem['financial_type'] = $this->getFinancialTypeName($membershipType['financial_type_id']);
-            $nextLineItem['tax_rate'] = $this->getTaxRateForFinancialType($membershipType['financial_type_id']);
-            $nextLineItem['tax_amount'] = MoneyUtilities::roundToCurrencyPrecision(
-              $nextLineItem['line_total'] * $nextLineItem['tax_rate'] / 100
-            );
-          }
-        }
-      }
-    }
-
-    return $nextLineItems;
   }
 
   /**
@@ -453,30 +327,6 @@ class CRM_MembershipExtras_Page_EditContributionRecurLineItems extends CRM_Core_
     }
 
     return $this->membershipsCache[$membershipID];
-  }
-
-  /**
-   * Checks if auto-renew is enabled for recurring contribution.
-   *
-   * @return boolean
-   */
-  private function showNextPeriodTab() {
-    return CRM_Utils_String::strtobool(CRM_Utils_Array::value('auto_renew', $this->contribRecur));
-  }
-
-  /**
-   * Calculates next period's start date
-   *
-   * @return string
-   *   Start date for next period.
-   *
-   * @throws \Exception
-   */
-  private function calculateNextPeriodStartDate($currentPeriodEndDate) {
-    $membershipDate = new DateTime($currentPeriodEndDate);
-    $membershipDate->add(new DateInterval('P1D'));
-
-    return $membershipDate->format('Y-m-d');
   }
 
   /**

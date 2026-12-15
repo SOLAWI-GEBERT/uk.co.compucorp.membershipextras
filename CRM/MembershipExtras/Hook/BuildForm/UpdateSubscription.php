@@ -67,9 +67,6 @@ class CRM_MembershipExtras_Hook_BuildForm_UpdateSubscription {
     $installments = $this->form->getElement('installments');
     $installments->setAttribute('readonly', TRUE);
 
-    $this->form->add('checkbox', 'auto_renew', ts('Auto-renew?'));
-    $this->form->setDefaults(['auto_renew' => $this->recurringContribution['auto_renew']]);
-
     $this->form->add('select', 'payment_instrument_id',
       ts('Payment Method'),
       ['' => ts('- select -')] + CRM_Contribute_PseudoConstant::paymentInstrument(),

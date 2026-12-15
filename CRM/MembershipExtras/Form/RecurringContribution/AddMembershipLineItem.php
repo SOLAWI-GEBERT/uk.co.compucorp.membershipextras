@@ -56,14 +56,6 @@ class CRM_MembershipExtras_Form_RecurringContribution_AddMembershipLineItem exte
       "Add {$this->membershipType['name']}",
       'success'
     );
-
-    if ($this->lineItemParams['auto_renew']) {
-      CRM_Core_Session::setStatus(
-        "{$this->membershipType['name']} will now be continued in the next period.",
-        "Add {$this->membershipType['name']}",
-        'success'
-      );
-    }
   }
 
   /**

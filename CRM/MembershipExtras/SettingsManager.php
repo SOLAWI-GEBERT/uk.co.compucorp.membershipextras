@@ -22,21 +22,6 @@ class CRM_MembershipExtras_SettingsManager {
     return self::getSettingValue('membershipextras_paymentplan_default_processor');
   }
 
-  /**
-   * Returns the 'days to renew in advance'
-   * setting.
-   *
-   * @return int
-   */
-  public static function getDaysToRenewInAdvance() {
-    $daysToRenewInAdvance = self::getSettingValue('membershipextras_paymentplan_days_to_renew_in_advance');
-    if (empty($daysToRenewInAdvance)) {
-      $daysToRenewInAdvance = 0;
-    }
-
-    return $daysToRenewInAdvance;
-  }
-
   public static function getCustomFieldsIdsToExcludeForAutoRenew() {
     $customGroupsIdsToExcludeForAutoRenew = self::getSettingValue('membershipextras_customgroups_to_exclude_for_autorenew');
     if (empty($customGroupsIdsToExcludeForAutoRenew)) {
@@ -61,20 +46,6 @@ class CRM_MembershipExtras_SettingsManager {
     return $customFieldsIdsToExcludeForAutoRenew;
   }
 
-
-  /**
-   * Gets Update start date renewal configuration
-   *
-   * @return int
-   */
-  public static function getUpdateStartDateRenewal() {
-    $updateStartDateRenewal = self::getSettingValue('membershipextras_paymentplan_update_start_date_renewal');
-    if (empty($updateStartDateRenewal)) {
-      $updateStartDateRenewal = 0;
-    }
-
-    return $updateStartDateRenewal;
-  }
 
     /**
      * Gets Update start date renewal configuration

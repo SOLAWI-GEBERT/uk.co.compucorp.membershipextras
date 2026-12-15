@@ -6,22 +6,6 @@
   via CiviCRM admin interface such as new/ renew membership.{/ts}
 {/htxt}
 
-{htxt id="membershipextras_paymentplan_use_membership_latest_price-title"}
-  {ts}Use latest price when auto renew membership?{/ts}
-{/htxt}
-{htxt id="membershipextras_paymentplan_use_membership_latest_price"}
-  {ts}Check if when renewing memberships the price to be used should be the
-    latest price configured for the membership type. Otherwise it will be renewed
-    with the same price as the last membership.{/ts}
-{/htxt}
-
-{htxt id="membershipextras_paymentplan_days_to_renew_in_advance-title"}
-{ts}Days to renew in advance{/ts}
-{/htxt}
-{htxt id="membershipextras_paymentplan_days_to_renew_in_advance"}
-{ts}Number of days in advance of membership end date should an offline auto-renew membership get renewed.{/ts}
-{/htxt}
-
 {htxt id="membershipextras_customgroups_to_exclude_for_autorenew-title"}
 {ts}Custom groups to be excluded when auto-renew{/ts}
 {/htxt}
@@ -30,10 +14,3 @@
  of an existing payment plan when it auto-renews.{/ts}
 {/htxt}
 
-{htxt id="membershipextras_paymentplan_update_start_date_renewal-title"}
-{ts}Update start date on renewal{/ts}
-{/htxt}
-{htxt id="membershipextras_paymentplan_update_start_date_renewal"}
-{ts}If the field is selected, on membership auto-renewed, 
-the start date of the membership period is set as the end date of the last period + 1 day, so the start date increases each period{/ts}
-{/htxt}

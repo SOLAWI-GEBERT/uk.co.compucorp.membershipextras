@@ -35,14 +35,6 @@ class CRM_MembershipExtras_Form_RecurringContribution_AddDonationLineItem extend
       "Add {$this->lineItemParams['item']}",
       'success'
     );
-
-    if ($this->lineItemParams['auto_renew']) {
-      CRM_Core_Session::setStatus(
-        "{$this->lineItemParams['item']} will now be continued in the next period.",
-        "Add {$this->lineItemParams['item']}",
-        'success'
-      );
-    }
   }
 
   /**

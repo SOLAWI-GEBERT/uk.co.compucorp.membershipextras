@@ -58,11 +58,9 @@ class CRM_MembershipExtras_Hook_PostProcess_UpdateSubscription {
    * fields.
    */
   public function postProcess() {
-    $this->updateMemberships();
     $this->updateRelatedInstallments();
     $this->updateRecurringContribution();
     $this->updateNextScheduledContributionDate();
-    $this->updateSubscriptionLineItems();
   }
 
   /**
@@ -71,10 +69,8 @@ class CRM_MembershipExtras_Hook_PostProcess_UpdateSubscription {
    * @throws \Exception
    */
   private function updateRecurringContribution() {
-    $autoRenew = $this->form->getElementValue('auto_renew');
     $params = [
       'id' => $this->recurringContribution['id'],
-      'auto_renew' => $autoRenew,
     ];
 
     if ($this->isUpdatedCycleDay()) {
@@ -130,82 +126,6 @@ class CRM_MembershipExtras_Hook_PostProcess_UpdateSubscription {
     }
 
     return [];
-  }
-
-  /**
-   * Updates recurring line items associated to the recurring contribution.
-   */
-  private function updateSubscriptionLineItems() {
-    $autoRenew = $this->form->getElementValue('auto_renew');
-
-    if (!$autoRenew) {
-      return;
-    }
-
-    civicrm_api3('ContributionRecurLineItem', 'get', [
-      'sequential' => 1,
-      'contribution_recur_id' => $this->recurringContribution['id'],
-      'is_removed' => 0,
-      'options' => ['limit' => 0],
-      'api.ContributionRecurLineItem.create' => [
-        'id' => '$value.id',
-        'auto_renew' => $autoRenew,
-      ],
-    ]);
-  }
-
-  /**
-   * Updates membership if necessary.
-   */
-  private function updateMemberships() {
-    $autoRenew = $this->form->getElementValue('auto_renew');
-    $memberships = $this->getRelatedMembershipIDs();
-
-    foreach ($memberships as $relatedMembership) {
-      $params = [
-        'id' => $relatedMembership,
-        'contribution_recur_id' => '',
-      ];
-
-      if ($autoRenew) {
-        $params['contribution_recur_id'] = $this->recurringContribution['id'];
-      }
-
-      civicrm_api3('Membership', 'create', $params);
-    }
-  }
-
-  /**
-   * Obtains membership IDs of payments done with contributions related to
-   * current recurring contribution.
-   */
-  private function getRelatedMembershipIDs() {
-    $result = civicrm_api3('Contribution', 'get', [
-      'sequential' => 1,
-      'contribution_recur_id' => $this->recurringContribution['id'],
-      'api.MembershipPayment.get' => ['contribution_id' => '$value.id'],
-      'options' => ['limit' => 0, 'sort' => 'id DESC'],
-    ]);
-
-    if (!$result['count']) {
-      return [];
-    }
-
-    $relatedMemberships = [];
-    foreach ($result['values'] as $relatedContribution) {
-      $membersipPayments = $relatedContribution['api.MembershipPayment.get'];
-      if (!$membersipPayments['count']) {
-        continue;
-      }
-
-      foreach ($membersipPayments['values'] as $payment) {
-        if (!in_array($payment['membership_id'], $relatedMemberships)) {
-          $relatedMemberships[] = $payment['membership_id'];
-        }
-      }
-    }
-
-    return $relatedMemberships;
   }
 
   /**

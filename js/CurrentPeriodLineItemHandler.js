@@ -22,14 +22,12 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
     this.newMembershipTypeField = null;
     this.newMembershipStartDateField = null;
     this.newMembershipEndDateField = null;
-    this.newMembershipAutoRenewField = null;
     this.newMembershipAmountField = null;
 
     this.newDonationRow = null;
     this.newDonationRowBGColor = null;
     this.newDonationItemField = null;
     this.newDonationStartDateField = null;
-    this.newDonationAutoRenewField = null;
     this.newDonationFinancialTypeField = null;
     this.newDonationAmountField = null;
 
@@ -60,7 +58,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
     this.newMembershipTypeField = CRM.$('#newline_membership_type', this.newMembershipRow);
     this.newMembershipStartDateField = CRM.$('#newline_start_date', this.newMembershipRow);
     this.newMembershipEndDateField = CRM.$('#newline_end_date', this.newMembershipRow);
-    this.newMembershipAutoRenewField = CRM.$('#newline_auto_renew', this.newMembershipRow);
     this.newMembershipAmountField = CRM.$('#newline_amount', this.newMembershipRow);
     this.newMembershipRow.css('display', 'none');
 
@@ -68,7 +65,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
     this.newDonationRowBGColor = this.newDonationRow.css('backgroundColor');
     this.newDonationItemField = CRM.$('#newline_donation_item', this.newDonationRow);
     this.newDonationStartDateField = CRM.$('#newline_donation_start_date', this.newDonationRow);
-    this.newDonationAutoRenewField = CRM.$('#newline_donation_auto_renew', this.newDonationRow);
     this.newDonationFinancialTypeField = CRM.$('#newline_donation_financial_type_id', this.newDonationRow);
     this.newDonationAmountField = CRM.$('#newline_donation_amount', this.newDonationRow);
     this.newDonationRow.css('display', 'none');
@@ -98,16 +94,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
   CurrentPeriodLineItemHandler.prototype.setLineItemEvents = function () {
     var that = this;
 
-    // Processes auto-renew check-box events.
-    CRM.$('.auto-renew-line-checkbox', this.currentTab).change(function() {
-      var itemData = CRM.$(this).closest('tr').data('item-data');
-      if (!this.checked) {
-        showNextPeriodLineItemRemovalConfirmation(itemData);
-      } else {
-        that.processSetLineItemAutoRenewal(itemData);
-      }
-    });
-
     // Remove line item.
     CRM.$('.remove-line-button', this.currentTab).each(function () {
       CRM.$(this).click(function () {
@@ -117,109 +103,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
         return false;
       });
     });
-  };
-
-  /**
-   * Shows confirmation form to set a line item to auto renew, and thus add to
-   * next period.
-   *
-   * @param itemData
-   */
-  CurrentPeriodLineItemHandler.prototype.processSetLineItemAutoRenewal = function(itemData) {
-    var that = this;
-
-    if (itemData.entity_table !== 'civicrm_membership') {
-      this.showLineItemAutoRenewConfirmation(itemData);
-
-      return;
-    }
-
-    var params = this.buildNextPeriodLineItemCallParameters();
-
-    var apiCalls = {
-      'nextPeriodLineItems': ['ContributionRecurLineItem', 'get', params],
-      'membership': ['Membership', 'getsingle', {'id': itemData.entity_id}]
-    };
-
-    this.currentTab.block({message: null});
-    CRM.api3(apiCalls)
-    .done(function (results) {
-      var isMembershipTypeOnNextPeriod = that.isMembershipTypeOnNextPeriod(
-        results.membership.membership_type_id,
-        results.nextPeriodLineItems
-      );
-
-      that.currentTab.unblock();
-      if (itemData.entity_table === 'civicrm_membership' && isMembershipTypeOnNextPeriod) {
-        CRM.alert(ts('This membership type is already enrolled in next period.'), 'Duplicate Membership Type in Next Period', 'alert', {expires: NOTIFICATION_EXPIRE_TIME_IN_MS});
-        CRM.refreshParent('#periodsContainer');
-      } else {
-        that.showLineItemAutoRenewConfirmation(itemData);
-      }
-    });
-  };
-
-  /**
-   * Show confirmation to set a line item to auto-renew.
-   *
-   * @param lineItemData
-   */
-  CurrentPeriodLineItemHandler.prototype.showLineItemAutoRenewConfirmation = function (lineItemData) {
-    CRM.confirm({
-      title: ts('Set ' + lineItemData.label + ' to auto-renew?'),
-      message: ts('Please note the changes should take effect immediately after \'Apply\'.'),
-      options: {
-        no: ts('Cancel'),
-        yes: ts('Apply')
-      }
-    })
-    .on('crmConfirm:yes', function() {
-      var apiCalls = {
-        'membership': ['Membership', 'create', {'id': lineItemData.entity_id, 'contribution_recur_id': lineItemData.contribution_recur_id}],
-        'line_item': ['ContributionRecurLineItem', 'create', {'id': lineItemData.id, 'auto_renew': 1}]
-      };
-
-      CRM.api3(apiCalls).done(function () {
-        CRM.refreshParent('#periodsContainer');
-      });
-    })
-    .on('crmConfirm:no', function () {
-      CRM.refreshParent('#periodsContainer');
-    });
-  };
-
-  /**
-   * Checks if the membership type for the membership already exists on given
-   * list of line items.
-   *
-   * @param lineMembershipTypeID
-   * @param lineItemsResult
-   *
-   * @returns {boolean}
-   */
-  CurrentPeriodLineItemHandler.prototype.isMembershipTypeOnNextPeriod = function (lineMembershipTypeID, lineItemsResult) {
-    if (lineItemsResult.count === 0) {
-      return false;
-    }
-
-    var currentLineMembershipType, currentLine, currentPriceFieldValue;
-    var nextPeriodLineItems = lineItemsResult.values;
-
-    for (var i = 0; i < nextPeriodLineItems.length; i++) {
-      if (nextPeriodLineItems[i]['api.LineItem.get']['count'] === 0) {
-        continue;
-      }
-
-      currentLine = nextPeriodLineItems[i]['api.LineItem.get']['values'][0];
-      currentPriceFieldValue = currentLine['api.PriceFieldValue.getsingle'];
-      currentLineMembershipType = currentPriceFieldValue.membership_type_id;
-
-      if (lineMembershipTypeID == currentLineMembershipType) {
-        return true;
-      }
-    }
-
-    return false;
   };
 
   /**
@@ -235,7 +118,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
       CRM.$('#periodsContainer').tabs({ disabled: true });
       CRM.$('.clickable').addClass('disabled-click');
       CRM.$('.rc-line-item').addClass('disabled-row');
-      CRM.$('.auto-renew-line-checkbox').attr('disabled', true);
 
       return false;
     });
@@ -246,7 +128,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
       CRM.$('#periodsContainer').tabs({ disabled: false });
       CRM.$('.clickable').removeClass('disabled-click');
       CRM.$('.rc-line-item').removeClass('disabled-row');
-      CRM.$('.auto-renew-line-checkbox').attr('disabled', false);
 
       return false;
     });
@@ -269,39 +150,19 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
   };
 
   CurrentPeriodLineItemHandler.prototype.processMembershipCreation = function () {
-    this.currentTab.block({message: null});
-
-    var that = this;
-    var params = this.buildNextPeriodLineItemCallParameters();
-
-    CRM.api3('ContributionRecurLineItem', 'get', params)
-    .done(function (nextPeriodLineItemsResult) {
-      that.currentTab.unblock();
-
-      var isMembershipTypeOnNextPeriod = that.isMembershipTypeOnNextPeriod(
-        that.newMembershipTypeField.val(),
-        nextPeriodLineItemsResult
-      );
-
-      var autoRenew = that.newMembershipAutoRenewField.prop('checked') === true ? 1 : 0;
-      if (isMembershipTypeOnNextPeriod) {
-        autoRenew = 1;
-      }
-
-      if (that.validateNewMembership()) {
-        that.callNewLineConfirmationForm('civicrm/recurring-contribution/add-membership-lineitem', {
-          reset: 1,
-          contribution_recur_id: that.recurringContributionID,
-          line_item: {
-            membership_type_id: that.newMembershipTypeField.val(),
-            start_date: that.newMembershipStartDateField.val(),
-            end_date: that.newMembershipEndDateField.val(),
-            auto_renew: autoRenew,
-            amount: that.newMembershipAmountField.val()
-          }
-        });
-      }
-    });
+    if (this.validateNewMembership()) {
+      this.callNewLineConfirmationForm('civicrm/recurring-contribution/add-membership-lineitem', {
+        reset: 1,
+        contribution_recur_id: this.recurringContributionID,
+        line_item: {
+          membership_type_id: this.newMembershipTypeField.val(),
+          start_date: this.newMembershipStartDateField.val(),
+          end_date: this.newMembershipEndDateField.val(),
+          auto_renew: 0,
+          amount: this.newMembershipAmountField.val()
+        }
+      });
+    }
   };
 
   /**
@@ -346,7 +207,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
       CRM.$('#periodsContainer').tabs({ disabled: true });
       CRM.$('.clickable').addClass('disabled-click');
       CRM.$('.rc-line-item').addClass('disabled-row');
-      CRM.$('.auto-renew-line-checkbox').attr('disabled', true);
 
       return false;
     });
@@ -374,7 +234,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
       CRM.$('#periodsContainer').tabs({ disabled: false });
       CRM.$('.clickable').removeClass('disabled-click');
       CRM.$('.rc-line-item').removeClass('disabled-row');
-      CRM.$('.auto-renew-line-checkbox').attr('disabled', false);
 
       return false;
     });
@@ -391,7 +250,7 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
           line_item: {
             item: that.newDonationItemField.val(),
             start_date: that.newDonationStartDateField.val(),
-            auto_renew: that.newDonationAutoRenewField.prop('checked') === true ? 1 : 0,
+            auto_renew: 0,
             financial_type_id: that.newDonationFinancialTypeField.val(),
             amount: that.newDonationAmountField.val()
           }
@@ -436,11 +295,7 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
 
       if (result.result < 1) {
         CRM.alert(
-          'There are no instalments left for this period. Suggest to follow the steps below:' +
-          '<ul>' +
-          '<li>Add the the item to next period instead.</li>' +
-          '<li>(optional) Create the membership or contribution outside the recurring order.</li>' +
-          '</ul>',
+          'There are no instalments left for this period. Create the membership or contribution outside the recurring order.',
           null,
           'alert',
           {expires: NOTIFICATION_EXPIRE_TIME_IN_MS}
@@ -646,32 +501,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
     }
   };
 
-  CurrentPeriodLineItemHandler.prototype.buildNextPeriodLineItemCallParameters = function () {
-    var params = {
-      'sequential': 1,
-      'contribution_recur_id': this.recurringContribution.id,
-      'auto_renew': true,
-      'is_removed': 0,
-      'options': {'limit': 0},
-      'api.LineItem.get': {
-        'sequential': 1,
-        'id': '$value.line_item_id',
-        'entity_table': {'IS NOT NULL': 1},
-        'entity_id': {'IS NOT NULL': 1},
-        'api.PriceFieldValue.getsingle': {
-          'id': '$value.price_field_value_id',
-          'context': 'Membershipextras'
-        }
-      }
-    };
-
-    if (typeof this.recurringContribution.installments === 'undefined' || this.recurringContribution.installments <= 1) {
-      params.end_date = {'IS NULL': 1};
-    }
-
-    return params;
-  };
-
   /**
    * Builds API parameter arrays to obtain information required to show data
    * for selected membership type.
@@ -738,22 +567,6 @@ CRM.RecurringContribution.CurrentPeriodLineItemHandler = (function($) {
     } else {
       CRM.$('#newline_tax_rate', this.newMembershipRow).html('N/A');
     }
-
-    const params = this.buildNextPeriodLineItemCallParameters();
-    this.currentTab.block();
-    CRM.api3('ContributionRecurLineItem', 'get', params)
-    .done(function (nextPeriodLineItemsResult) {
-      that.currentTab.unblock({message: null});
-      const isMembershipTypeOnNextPeriod = that.isMembershipTypeOnNextPeriod(
-        that.newMembershipTypeField.val(),
-        nextPeriodLineItemsResult
-      );
-
-      if (isMembershipTypeOnNextPeriod) {
-        that.newMembershipAutoRenewField.prop('checked', true);
-        that.newMembershipAutoRenewField.prop('disabled', true);
-      }
-    });
   };
 
   /**

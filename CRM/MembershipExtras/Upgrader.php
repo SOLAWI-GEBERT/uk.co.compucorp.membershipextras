@@ -36,7 +36,6 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
       new CRM_MembershipExtras_Setup_Manage_FutureMembershipStatusRules(),
       new CRM_MembershipExtras_Setup_Manage_PaymentPlanActivityTypes(),
       new CRM_MembershipExtras_Setup_Manage_CustomGroup_PaymentPlanExtraAttributes(),
-      new CRM_MembershipExtras_Setup_Manage_CustomGroup_OfflineAutorenewOption(),
     ];
     foreach ($steps as $step) {
       $step->activate();
@@ -126,6 +125,29 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
     CRM_Core_DAO::executeQuery(
       "DELETE FROM civicrm_setting WHERE name = 'membershipextras_paymentplan_disable_autorenew'"
     );
+
+    return TRUE;
+  }
+
+  /**
+   * Removes the remains of the retired auto-renewal: its settings and the
+   * membership custom group "Offline auto-renew pricing" (only deactivated,
+   * the stored values are kept). The auto_renew columns stay untouched.
+   *
+   * @return bool
+   */
+  public function upgrade_1002(): bool {
+    CRM_Core_DAO::executeQuery(
+      "DELETE FROM civicrm_setting WHERE name IN (
+        'membershipextras_paymentplan_days_to_renew_in_advance',
+        'membershipextras_paymentplan_use_membership_latest_price',
+        'membershipextras_paymentplan_update_start_date_renewal'
+      )"
+    );
+    civicrm_api3('CustomGroup', 'get', [
+      'name' => 'offline_autorenew_option',
+      'api.CustomGroup.create' => ['id' => '$value.id', 'is_active' => 0],
+    ]);
 
     return TRUE;
   }

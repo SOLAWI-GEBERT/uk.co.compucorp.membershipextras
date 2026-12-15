@@ -41,14 +41,6 @@
       {$form.next_sched_contribution_date.html}
     </td>
   </tr>
-  <tr id="autorenew_field">
-    <td class="label">
-      {$form.auto_renew.label}
-    </td>
-    <td>
-      {$form.auto_renew.html}
-    </td>
-  </tr>
   <tr id="billing_optional_fields" class="crm-membership-form-block-billing">
     <td colspan="2">
       <div id="billing-payment-block" class="crm-ajax-container"></div>

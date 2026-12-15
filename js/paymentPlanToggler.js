@@ -11,7 +11,6 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
       moveMembershipFormFields();
       setMembershipFormEvents();
       initializeMembershipForm();
-      hideOfflineAutorenewField();
     });
 
     /**
@@ -53,20 +52,6 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
       $(buttonSelector).removeClass('button');
       $('[name=contribution_type_toggle]').val(tabOptionId);
       updateContributionPaymentPlanView(tabOptionId);
-    }
-
-    /**
-     * Hides the auto renew option field when the contribution tab is opened.
-     */
-    function hideOfflineAutorenewField() {
-      const autoRenewSelector = '.custom-group-offline_autorenew_option';
-
-      waitForElement($, '#customData', 
-        element => isPaymentPlanTabActive()
-          ? $(autoRenewSelector).show()
-          : $(autoRenewSelector).hide()
-      );
-      $('a[href="#contribution-subtab"]').click( event => $(autoRenewSelector).hide());
     }
 
     /**

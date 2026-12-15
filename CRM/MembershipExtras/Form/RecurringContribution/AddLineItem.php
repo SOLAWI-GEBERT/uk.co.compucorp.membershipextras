@@ -39,6 +39,8 @@ abstract class CRM_MembershipExtras_Form_RecurringContribution_AddLineItem exten
     $recurringContributionID = CRM_Utils_Request::retrieve('contribution_recur_id', 'Text', $this);
     $this->recurringContribution = $this->getRecurringContribution($recurringContributionID);
     $this->lineItemParams = CRM_Utils_Request::retrieve('line_item', 'Text', $this);
+    // Auto-renewal has been removed: new lines are never flagged for a next period.
+    $this->lineItemParams['auto_renew'] = 0;
     $this->daysRemainingUntilNextCycleDate = $this->getDaysRemainingUntilNextCycleDate();
   }
 

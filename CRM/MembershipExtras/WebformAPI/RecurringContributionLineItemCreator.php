@@ -14,7 +14,6 @@ class CRM_MembershipExtras_WebformAPI_RecurringContributionLineItemCreator {
    */
   public static function create($contributionRecurId) {
     $lineItemCreator = new CRM_MembershipExtras_Service_RecurringContributionLineItemCreator($contributionRecurId);
-    $lineItemCreator->forceAutorenewalFlagCalculation();
     $lineItemCreator->create();
   }
 
