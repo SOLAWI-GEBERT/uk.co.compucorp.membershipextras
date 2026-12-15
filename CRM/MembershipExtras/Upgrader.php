@@ -10,7 +10,6 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
   public function postInstall() {
     // steps that create new entities.
     $creationSteps = [
-      new CRM_MembershipExtras_Setup_Manage_OfflineAutoRenewalScheduledJob(),
       new CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessorType(),
       new CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor(),
       new CRM_MembershipExtras_Setup_Manage_PaymentPlanActivityTypes(),
@@ -48,7 +47,6 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
     $steps = [
       new CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor(),
       new CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessorType(),
-      new CRM_MembershipExtras_Setup_Manage_OfflineAutoRenewalScheduledJob(),
       new CRM_MembershipExtras_Setup_Manage_FutureMembershipStatusRules(),
       new CRM_MembershipExtras_Setup_Manage_PaymentPlanActivityTypes(),
       new CRM_MembershipExtras_Setup_Manage_CustomGroup_PaymentPlanExtraAttributes(),
@@ -63,7 +61,6 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
     $removalSteps = [
       new CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor(),
       new CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessorType(),
-      new CRM_MembershipExtras_Setup_Manage_OfflineAutoRenewalScheduledJob(),
       new CRM_MembershipExtras_Setup_Manage_PaymentPlanActivityTypes(),
       new CRM_MembershipExtras_Setup_Manage_FutureMembershipStatusRules(),
       new CRM_MembershipExtras_Setup_Manage_CustomGroup_PaymentPlanExtraAttributes(),
@@ -110,6 +107,26 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
    * @return bool
    */
   public function upgrade_1000(): bool {
+    return TRUE;
+  }
+
+  /**
+   * Removes the retired offline auto-renewal: the scheduled job and the
+   * setting that switched it off. Renewals are done by the Itemmanager.
+   * Flags and tables (auto_renew, subscription lines) are left untouched.
+   *
+   * @return bool
+   */
+  public function upgrade_1001(): bool {
+    civicrm_api3('Job', 'get', [
+      'api_entity' => 'OfflineAutoRenewalJob',
+      'options' => ['limit' => 0],
+      'api.Job.delete' => ['id' => '$value.id'],
+    ]);
+    CRM_Core_DAO::executeQuery(
+      "DELETE FROM civicrm_setting WHERE name = 'membershipextras_paymentplan_disable_autorenew'"
+    );
+
     return TRUE;
   }
 

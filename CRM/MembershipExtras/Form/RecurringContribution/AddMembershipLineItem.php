@@ -184,12 +184,10 @@ class CRM_MembershipExtras_Form_RecurringContribution_AddMembershipLineItem exte
   private function getNextPeriodLineItems() {
     $lineItems = array();
 
-    $auto = !SettingsManager::getDisableRenew() ? True : False;
-
     $params = [
       'sequential' => 1,
       'contribution_recur_id' => $this->recurringContribution['id'],
-      'auto_renew' => $auto,
+      'auto_renew' => FALSE,
       'is_removed' => 0,
       'options' => ['limit' => 0],
       'api.LineItem.getsingle' => [

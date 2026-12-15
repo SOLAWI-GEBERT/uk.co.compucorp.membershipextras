@@ -105,20 +105,6 @@ class CRM_MembershipExtras_SettingsManager {
     }
 
     /**
-     * Gets disable renew
-     *
-     * @return int
-     */
-    public static function getDisableRenew() {
-        $updateStartDateRenewal = self::getSettingValue('membershipextras_paymentplan_disable_autorenew');
-        if (empty($updateStartDateRenewal)) {
-            $updateStartDateRenewal = 0;
-        }
-
-        return $updateStartDateRenewal;
-    }
-
-    /**
      * Gets enabled fixation
      *
      * @return int

@@ -189,12 +189,6 @@ function membershipextras_civicrm_postProcess($formName, &$form) {
     $operation = $isAddAction ? 'creation' : 'renewal';
     $paymentPlanProcessor = new CRM_MembershipExtras_Hook_PostProcess_MembershipPaymentPlanProcessor($formName, $form, $operation);
     $paymentPlanProcessor->postProcess();
-
-    if ($formName == 'CRM_Member_Form_Membership') {
-      $offlineAutoRenewProcessor = new CRM_MembershipExtras_Hook_PostProcess_MembershipOfflineAutoRenewProcessor($form);
-      $offlineAutoRenewProcessor->postProcess();
-    }
-
   }
 
   if ($formName === 'CRM_Contribute_Form_UpdateSubscription') {

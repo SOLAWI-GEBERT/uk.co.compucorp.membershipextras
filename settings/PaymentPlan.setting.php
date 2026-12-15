@@ -93,17 +93,6 @@ return [
         'default' => TRUE,
         'is_required' => FALSE,
     ],
-    'membershipextras_paymentplan_disable_autorenew' => [
-        'group_name' => 'MembershipExtras: Payment Plan',
-        'group' => 'membershipextras_paymentplan',
-        'name' => 'membershipextras_paymentplan_disable_autorenew',
-        'title' => 'Disable automatic renewal ?',
-        'type' => 'Integer',
-        'html_type' => 'checkbox',
-        'quick_form_type' => 'Element',
-        'default' => TRUE,
-        'is_required' => FALSE,
-    ],
     'membershipextras_paymentplan_enable_fixed_startdate' => [
         'group_name' => 'MembershipExtras: Payment Plan',
         'group' => 'membershipextras_paymentplan',
