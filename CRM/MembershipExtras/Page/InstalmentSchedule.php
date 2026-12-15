@@ -79,6 +79,8 @@ class CRM_MembershipExtras_Page_InstalmentSchedule extends CRM_Core_Page {
       $this->assign('total_amount', $result['values']['total_amount']);
       $this->assign('membership_start_date', $result['values']['membership_start_date']);
       $this->assign('membership_end_date', $result['values']['membership_end_date']);
+      $this->assign('dropped_instalments', (int) ($result['values']['dropped_instalments'] ?? 0));
+      $this->assign('season_total_amount', $result['values']['season_total_amount'] ?? $result['values']['total_amount']);
 
       $this->_backward_search = $result['values']['instalments'];
       Civi::resources()->addVars('membershipextras_paymentplan',$this->_backward_search);

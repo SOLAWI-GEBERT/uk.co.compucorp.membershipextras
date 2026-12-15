@@ -137,6 +137,38 @@ class CRM_MembershipExtras_SettingsManager {
      *
      * @return int
      */
+    /**
+     * Moves the first instalment to the configured fixed day of the month.
+     *
+     * The lists built from the contributions need every instalment on the same
+     * day (the 1st) at 00:00. Day of the start month, or of the following month
+     * if that would be before the member joined. Days beyond the end of a month
+     * are limited to its last day.
+     *
+     * @param \DateTime $startDate
+     * @param \DateTime|null $joinDate
+     *
+     * @return \DateTime
+     */
+    public static function alignToFixedDay(DateTime $startDate, ?DateTime $joinDate = NULL) {
+        $fixedDay = (int) self::getFixedDay();
+        if (!self::getEnableFixedDay() || $fixedDay < 1) {
+            return $startDate;
+        }
+
+        $year = (int) $startDate->format('Y');
+        $month = (int) $startDate->format('n');
+        $aligned = new DateTime($startDate->format('Y-m-d') . 'T00:00:00', $startDate->getTimezone());
+        $aligned->setDate($year, $month, min($fixedDay, (int) $aligned->format('t')));
+
+        if (!empty($joinDate) && $aligned->format('Y-m-d') < $joinDate->format('Y-m-d')) {
+            $aligned->setDate($year, $month + 1, 1);
+            $aligned->setDate((int) $aligned->format('Y'), (int) $aligned->format('n'), min($fixedDay, (int) $aligned->format('t')));
+        }
+
+        return $aligned;
+    }
+
     public static function getFixedDay() {
         $updateStartDateRenewal = self::getSettingValue('membershipextras_paymentplan_fixed_day');
         if (empty($updateStartDateRenewal)) {

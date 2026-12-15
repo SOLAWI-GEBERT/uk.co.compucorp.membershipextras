@@ -89,7 +89,7 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
           CRM.api3('PaymentSchedule', 'getscheduleoptionsbypricefieldvalues', params).then(function (result) {
             if (result.is_error === 0) {
               setPaymentPlanScheduleOption(result.values);
-              generateInstalmentSchedule(isPriceSet);
+              generateInstalmentSchedule(isPriceSet, $('#start_date').val());
             } else {
               CRM.alert(result.error_message, 'Error', 'error');
             }
@@ -100,7 +100,7 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
           }).then(function (result) {
             if (result.is_error === 0) {
               setPaymentPlanScheduleOption(result.values);
-              generateInstalmentSchedule(isPriceSet);
+              generateInstalmentSchedule(isPriceSet, $('#start_date').val());
             } else {
               CRM.alert(result.error_message, 'Error', 'error');
             }
@@ -114,6 +114,15 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
           return;
         }
         generateInstalmentSchedule(isPriceSetSelected(), $('#start_date').val());
+        assignFirstContributionReceiveDate();
+      });
+
+      // A new join date moves the first instalment: the start is calculated again.
+      $('#join_date').change(() => {
+        if (!isPaymentPlanTabActive() || isRenewMembershipForm()) {
+          return;
+        }
+        generateInstalmentSchedule(isPriceSetSelected());
         assignFirstContributionReceiveDate();
       });
 
@@ -171,6 +180,8 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
      * @param {boolean} isPriceSet
      * @param startDate
      */
+    let scheduleRequest = 0;
+
     function generateInstalmentSchedule(isPriceSet, startDate) {
       let schedule = $('#payment_plan_schedule').val();
       if (!schedule) {
@@ -192,16 +203,27 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
       } else {
         params.membership_type_id = parseInt($('#membership_type_id_1').val());
       }
+      // Only the answer to the latest request may touch the form: an older
+      // answer arriving late would put back dates the user has just changed.
+      const request = ++scheduleRequest;
+      params.schedule_request = request;
       let url = CRM.url('civicrm/member/instalment-schedule', params, 'back');
       CRM.loadPage(url, {
         target: '#instalment_schedule_table',
         dialog: false,
-      }).on('crmLoad', function (event, data) {
+      }).off('crmLoad.meSchedule').on('crmLoad.meSchedule', function (event, data) {
+        if (String(data.url || '').indexOf('schedule_request=' + request) < 0) {
+          return;
+        }
         if (data.hasOwnProperty('is_error') && data.is_error == true) {
           CRM.alert(data.error_message, 'Error', 'error');
         } else {
-          updateTotalAmount($('#instalment-total-amount').html(), isPriceSet);
+          // With instalments dropped before a late start the form keeps the price
+          // of the whole season; the instalments are derived from it when saving.
+          updateTotalAmount($('#instalment-season-total-amount').text() || $('#instalment-total-amount').html(), isPriceSet);
           setMembershipDates($('#instalment-membership-start-date').html(), $('#instalment-membership-end-date').html());
+          // The first instalment follows the schedule shown, not the dates typed before it.
+          assignFirstContributionReceiveDate();
 
           // update form element
           var sched_table = document.getElementById('instalment_row_table');
@@ -219,6 +241,8 @@ function paymentPlanToggler(togglerValue, currencySymbol) {
           // play back shown data
           sched_storage.value = "{";
           sched_storage.value += '"payments":' +JSON.stringify(payments) + ",";
+          // instalments of the season dropped before the start: needed for the amount of one instalment
+          sched_storage.value += '"dropped":' + (parseInt($('#instalment-dropped').text(), 10) || 0) + ",";
           sched_storage.value += '"payment_selected":{';
 
           for(var element in checks) {

@@ -8,6 +8,11 @@ use CRM_MembershipExtras_SettingsManager as SettingsManager;
 class CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule {
 
   /**
+   * Itemmanager period type "month".
+   */
+  const PERIOD_TYPE_MONTH = 2;
+
+  /**
    * Gets Instalment Details by given $schedule and membership ID
    * The instalment details include instalment_count, instalment_frequency
    * and instalment_frequency_unit
@@ -34,7 +39,10 @@ class CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule {
         if (empty($payments_storage))
             $instalmentDetails['instalments_count'] = self::getInstalmentCountBySchedule($schedule);
         else
-            $instalmentDetails['instalments_count'] = count($payments_storage['payment_selected']);
+            // Instalments dropped before the start of a shortened season still count
+            // for the amount of one instalment (see getSeasonPlan).
+            $instalmentDetails['instalments_count'] = count($payments_storage['payment_selected'])
+              + max(0, (int) ($payments_storage['dropped'] ?? 0));
     }
     $instalmentDetails['instalments_frequency'] = self::getFrequencyInterval($schedule);
     $instalmentDetails['instalments_frequency_unit'] = self::getFrequencyUnit($schedule, $instalmentDetails['instalments_frequency']);
@@ -83,6 +91,67 @@ class CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule {
     }
 
     return intdiv($periods, $step);
+  }
+
+  /**
+   * Fits a payment plan into the season of the Itemmanager period.
+   *
+   * The season runs from "period_start_on" for the given number of months. A
+   * membership starting within the season only gets the instalments from its
+   * start to the end of the season; the amount of one instalment stays the
+   * price divided by the instalments of the whole season. A start before the
+   * season is moved to the first day of the season. The membership ends with
+   * the season.
+   *
+   * @param array $period
+   *   Itemmanager period record.
+   * @param int $periods
+   *   Number of periods (months) of the season.
+   * @param string $schedule
+   * @param DateTime $startDate
+   *   Date of the first instalment.
+   *
+   * @return array|null
+   *   NULL if the period is not counted in months or the start is not before
+   *   the end of the season; otherwise: start_date, end_date (DateTime),
+   *   instalments (to create), full_instalments (whole season).
+   * @throws CRM_Core_Exception
+   */
+  public static function getSeasonPlan(array $period, $periods, $schedule, DateTime $startDate) {
+    $periods = (int) $periods;
+    if (empty($period['period_start_on']) || (int) ($period['period_type'] ?? 0) !== self::PERIOD_TYPE_MONTH || $periods < 1) {
+      return NULL;
+    }
+
+    $seasonStart = new DateTime(substr($period['period_start_on'], 0, 10));
+    $seasonEnd = (clone $seasonStart)->modify("+{$periods} months");
+    $start = new DateTime($startDate->format('Y-m-d'));
+    if ($start >= $seasonEnd) {
+      return NULL;
+    }
+
+    $offset = 0;
+    if ($start <= $seasonStart) {
+      $start = clone $seasonStart;
+    }
+    else {
+      $offset = ((int) $start->format('Y') - (int) $seasonStart->format('Y')) * 12
+        + (int) $start->format('n') - (int) $seasonStart->format('n');
+      if ((int) $start->format('j') < (int) $seasonStart->format('j')) {
+        $offset--;
+      }
+      $offset = max(0, $offset);
+    }
+
+    $step = self::getPeriodsPerInstalment($schedule);
+    $fullInstalments = self::getInstalmentCountForPeriods($periods, $schedule);
+
+    return [
+      'start_date' => $start,
+      'end_date' => (clone $seasonEnd)->modify('-1 day'),
+      'instalments' => min($fullInstalments, (int) ceil(($periods - $offset) / $step)),
+      'full_instalments' => $fullInstalments,
+    ];
   }
 
   /**

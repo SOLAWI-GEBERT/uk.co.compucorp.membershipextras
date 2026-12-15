@@ -44,7 +44,9 @@ trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
    * @param DateTime|NULL $joinDate
    * @param null $priceValues Array of selected pricevalues
    *
-   * @return int
+   * @return array
+   *   Number of instalments, reverse flag and - with an Itemmanager season -
+   *   the season plan (CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getSeasonPlan).
    * @throws Exception
    */
   private function getInstalmentsNumber($membershipType,
@@ -57,7 +59,7 @@ trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
     if ($membershipType->period_type == 'fixed' && $schedule == InstalmentsSchedule::MONTHLY && !is_null($startDate)) {
       $durationCalculator = new DurationCalculator($membershipType, new DateCalculator());
 
-      return $durationCalculator->calculateMonthsBasedOnDates($startDate, $endDate, $joinDate);
+      return [(int) $durationCalculator->calculateMonthsBasedOnDates($startDate, $endDate, $joinDate), FALSE];
     }
 
     $durationUnit = $membershipType->duration_unit;
@@ -74,12 +76,25 @@ trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
 
         $reverse = (bool)$resultData['ItemManagerPeriod']['reverse'];
 
+        $season = NULL;
+        if (is_array($resultData['ItemManagerPeriod']) && $startDate instanceof DateTime) {
+          $season = CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getSeasonPlan(
+            $resultData['ItemManagerPeriod'],
+            $resultData['InstalmentInterval'],
+            $schedule,
+            $startDate
+          );
+        }
+        if (!is_null($season)) {
+          return [$season['instalments'], $reverse, $season];
+        }
+
         $instalmentCount = CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getInstalmentCountForPeriods(
           $resultData['InstalmentInterval'],
           $schedule
         );
 
-        return [$instalmentCount, $reverse];
+        return [$instalmentCount, $reverse, NULL];
 
     }
     else

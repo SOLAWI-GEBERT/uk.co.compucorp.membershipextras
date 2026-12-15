@@ -67,6 +67,13 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
    */
   private $instalmentCount;
 
+  /**
+   * Number of instalments the price is divided by (the whole season).
+   *
+   * @var int
+   */
+  private $pricingInstalmentCount;
+
     /**
      * The calcualtion is based on reverse period calculations
      *
@@ -113,24 +120,14 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
       $startDate = new DateTime($this->getMembershipStartDate($this->membershipTypes[0]->id, $startDate, $endDate, $joinDate));
     }
 
-      # check startdate
-      if( SettingsManager::getFixedDay() && $startDate->format('w') != SettingsManager::getFixedDay())
-      {
-          $year = $startDate->format('Y');
-          $month = $startDate->format('m');
-          $startDate = new DateTime($startDate->format('Y-m-d').'T00:00:00+00:00');
-          $startDate = $startDate->setDate($year,$month,SettingsManager::getFixedDay());
-          if ($startDate < $joinDate)
-              $startDate->add(new DateInterval('P1M'));
-      }
-
+    $startDate = SettingsManager::alignToFixedDay($startDate, $joinDate);
 
     $this->startDate = $startDate;
     $this->endDate = $endDate;
     $this->joinDate = $joinDate;
     $this->priceValues = $selectedPriceValues;
     //** @var  */
-    list($this->instalmentCount, $this->reverse ) = $this->getInstalmentsNumber(
+    $instalmentsNumber = $this->getInstalmentsNumber(
       $this->membershipTypes[0],
       $this->schedule,
       $this->startDate,
@@ -138,6 +135,17 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
       $this->joinDate,
       $this->priceValues
     );
+    $this->instalmentCount = $instalmentsNumber[0];
+    $this->reverse = $instalmentsNumber[1];
+    // The amount of one instalment always comes from the whole season, also
+    // when a later start drops the first instalments.
+    $this->pricingInstalmentCount = $this->instalmentCount;
+    $season = $instalmentsNumber[2] ?? NULL;
+    if (!empty($season)) {
+      $this->startDate = $startDate = $season['start_date'];
+      $this->endDate = $endDate = $season['end_date'];
+      $this->pricingInstalmentCount = $season['full_instalments'];
+    }
 
     $instalmentAmount = $this->calculateInstalmentAmount();
 
@@ -146,7 +154,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
         $instalmentAmount,
         $this->nonMembershipPriceFieldValues,
         $this->membershipInstalmentTaxAmountCalculator,
-        $this->instalmentCount
+        $this->pricingInstalmentCount
       );
     }
 
@@ -205,6 +213,13 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
     $instalments['tax_amount'] = $this->instalmentCalculator->getInstalmentsTaxAmount($instalments['instalments']);
     $instalments['total_amount'] = $this->instalmentCalculator->getInstalmentsTotalAmount($instalments['instalments']);
 
+    $instalments['dropped_instalments'] = max(0, $this->pricingInstalmentCount - $this->instalmentCount);
+    // Price of the whole season: the form keeps it as its total, the instalments
+    // are derived from it again when the membership is saved.
+    $instalments['season_total_amount'] = $instalments['total_amount'];
+    if ($instalments['dropped_instalments'] > 0) {
+      $instalments['season_total_amount'] = round($instalmentAmount->getTotalAmount() * $this->pricingInstalmentCount, 2);
+    }
     $instalments['membership_start_date'] = $this->startDate->format('Y-m-d');
     $instalments['membership_end_date'] = $this->endDate->format('Y-m-d');
 
@@ -228,7 +243,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
     $this->getInstalmentAmountCalculator();
     $this->instalmentCalculator->getCalculator()->calculate();
 
-    return $this->instalmentCalculator->calculateInstalmentAmount($this->instalmentCount);
+    return $this->instalmentCalculator->calculateInstalmentAmount($this->pricingInstalmentCount);
   }
 
   /**

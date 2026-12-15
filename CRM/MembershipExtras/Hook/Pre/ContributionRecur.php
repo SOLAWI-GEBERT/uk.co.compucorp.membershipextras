@@ -83,6 +83,11 @@ class CRM_MembershipExtras_Hook_Pre_ContributionRecur {
   }
 
   private function calculateCycleDay() {
+    // A cycle day chosen by the caller (e.g. the collection day of a SEPA mandate) is kept.
+    if (!empty($this->params['cycle_day'])) {
+      return;
+    }
+
     if (!empty($this->params['start_date']) && !empty($this->params['frequency_unit'])) {
       $this->params['cycle_day'] =
         CRM_MembershipExtras_Service_CycleDayCalculator::calculate($this->params['start_date'], $this->params['frequency_unit']);

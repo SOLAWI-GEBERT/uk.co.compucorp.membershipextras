@@ -104,4 +104,6 @@
 </table>
 
 <div id="instalment-membership-start-date" class="instalment-hidden">{$membership_start_date}</div>
+<div id="instalment-dropped" class="instalment-hidden">{$dropped_instalments}</div>
+<div id="instalment-season-total-amount" class="instalment-hidden">{$season_total_amount|crmNumberFormat:2}</div>
 <div id="instalment-membership-end-date" class="instalment-hidden">{$membership_end_date}</div>
