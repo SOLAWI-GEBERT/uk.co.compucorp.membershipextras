@@ -14,7 +14,7 @@ class CRM_MembershipExtras_Setup_Configure_SetManualPaymentProcessorAsDefaultPro
     try {
       $paymentProcessorId = civicrm_api3('PaymentProcessor', 'getvalue', [
         'return' => 'id',
-        'name' => 'Offline Recurring Contribution',
+        'name' => CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor::NAME,
         'is_test' => 0,
       ]);
 

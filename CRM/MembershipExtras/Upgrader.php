@@ -155,7 +155,8 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
   /**
    * Gives the manual payment processor of payment plans the title
    * "Ratenplan (Abrechnung)". The internal name stays, it is the lookup key.
-   * A title changed by an administrator is kept.
+   * A title changed by an administrator is kept. Makes sure the processor is
+   * the default processor of payment plans.
    *
    * @return bool
    */
@@ -168,6 +169,16 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
          WHERE name = %2 AND class_name = 'Payment_Manual' AND ($column IS NULL OR $column = '' OR $column = %2)",
         [1 => [$title, 'String'], 2 => [$name, 'String']]
       );
+    }
+
+    // The processor is the default for payment plans. A choice made by an
+    // administrator is kept, only a missing or dangling setting is repaired.
+    $default = CRM_MembershipExtras_SettingsManager::getDefaultProcessorID();
+    $exists = !empty($default) && CRM_Core_DAO::singleValueQuery(
+      'SELECT 1 FROM civicrm_payment_processor WHERE id = %1', [1 => [$default, 'Integer']]
+    );
+    if (!$exists) {
+      (new CRM_MembershipExtras_Setup_Configure_SetManualPaymentProcessorAsDefaultProcessor())->apply();
     }
 
     return TRUE;
