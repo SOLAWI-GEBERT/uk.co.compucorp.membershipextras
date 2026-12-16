@@ -8,6 +8,16 @@ use CRM_MembershipExtras_Setup_Manage_AbstractManager as AbstractManager;
 class CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor extends AbstractManager {
 
   /**
+   * Internal name. It is the key the processor is looked up by and never changes.
+   */
+  const NAME = 'Offline Recurring Contribution';
+
+  /**
+   * Name shown to users (backend and frontend title).
+   */
+  const TITLE = 'Ratenplan (Abrechnung)';
+
+  /**
    * @inheritDoc
    */
   public function create() {
@@ -18,7 +28,9 @@ class CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor extends AbstractM
       'url_recur' => 'https://unused.org',
       'domain_id' => CRM_Core_Config::domainID(),
       'sequential' => 1,
-      'name' => 'Offline Recurring Contribution',
+      'name' => self::NAME,
+      'title' => self::TITLE,
+      'frontend_title' => self::TITLE,
       'payment_processor_type_id' => 'Manual_Recurring_Payment',
       'is_active' => '1',
       'is_default' => '0',
@@ -48,7 +60,7 @@ class CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor extends AbstractM
   public function remove() {
     foreach ([0, 1] as $isTest) {
       civicrm_api3('PaymentProcessor', 'get', [
-        'name' => 'Offline Recurring Contribution',
+        'name' => self::NAME,
         'is_test' => $isTest,
         'api.PaymentProcessor.delete' => ['id' => '$value.id'],
       ]);
@@ -62,7 +74,7 @@ class CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor extends AbstractM
     try {
       $paymentProcessorRecords = civicrm_api3('PaymentProcessor', 'get  ', [
         'return' => 'id',
-        'name' => 'Offline Recurring Contribution',
+        'name' => self::NAME,
       ]);
     }
     catch (Exception $e) {
@@ -91,7 +103,7 @@ class CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor extends AbstractM
    */
   private function alreadyExists($testVersion) {
     $processor = civicrm_api3('PaymentProcessor', 'get', [
-      'name' => 'Offline Recurring Contribution',
+      'name' => self::NAME,
       'sequential' => 1,
       'is_test' => $testVersion,
     ]);

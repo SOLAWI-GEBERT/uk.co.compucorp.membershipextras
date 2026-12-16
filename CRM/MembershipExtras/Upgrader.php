@@ -152,4 +152,25 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
     return TRUE;
   }
 
+  /**
+   * Gives the manual payment processor of payment plans the title
+   * "Ratenplan (Abrechnung)". The internal name stays, it is the lookup key.
+   * A title changed by an administrator is kept.
+   *
+   * @return bool
+   */
+  public function upgrade_1003(): bool {
+    $name = CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor::NAME;
+    $title = CRM_MembershipExtras_Setup_Manage_ManualPaymentProcessor::TITLE;
+    foreach (['title', 'frontend_title'] as $column) {
+      CRM_Core_DAO::executeQuery(
+        "UPDATE civicrm_payment_processor SET $column = %1
+         WHERE name = %2 AND class_name = 'Payment_Manual' AND ($column IS NULL OR $column = '' OR $column = %2)",
+        [1 => [$title, 'String'], 2 => [$name, 'String']]
+      );
+    }
+
+    return TRUE;
+  }
+
 }

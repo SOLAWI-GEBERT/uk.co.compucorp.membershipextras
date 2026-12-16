@@ -43,7 +43,8 @@ class CRM_MembershipExtras_Service_ManualPaymentProcessors {
   }
 
   /**
-   * Builds an array mapping manual payment processor id's to processor name.
+   * Builds an array mapping manual payment processor id's to the processor title
+   * (the name shown to users), falling back to the internal name.
    *
    * @return array
    */
@@ -58,7 +59,8 @@ class CRM_MembershipExtras_Service_ManualPaymentProcessors {
     if (!empty($offlineRecPaymentProcessors['values'])) {
       foreach ($offlineRecPaymentProcessors['values'] as $paymentProcessor) {
         $testOrLive = $paymentProcessor['is_test'] ? 'Test - ': 'Live - ';
-        $recPaymentProcessors[$paymentProcessor['id']] = $testOrLive . $paymentProcessor['name'];
+        $label = !empty($paymentProcessor['title']) ? $paymentProcessor['title'] : $paymentProcessor['name'];
+        $recPaymentProcessors[$paymentProcessor['id']] = $testOrLive . $label;
       }
     }
 
