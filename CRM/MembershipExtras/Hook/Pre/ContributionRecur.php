@@ -71,7 +71,8 @@ class CRM_MembershipExtras_Hook_Pre_ContributionRecur {
     }
 
     $paymentProcessorID = CRM_Utils_Array::value('payment_processor_id', $this->recurringContribution, 0);
-    $isManualPaymentPlan = ManualPaymentProcessors::isManualPaymentProcessor($paymentProcessorID);
+    $isManualPaymentPlan = ManualPaymentProcessors::isManualPaymentProcessor($paymentProcessorID)
+      && !$this->isSepaMandateRecurringContribution();
 
     if ($isManualPaymentPlan) {
       $this->preventUpdatingNextScheduledContributionDate();
@@ -80,6 +81,23 @@ class CRM_MembershipExtras_Hook_Pre_ContributionRecur {
     if ($this->operation == 'edit' && $isManualPaymentPlan) {
       $this->rectifyPaymentPlanStatus();
     }
+  }
+
+  /**
+   * A recurring contribution of a CiviSEPA mandate has no payment processor either,
+   * but it is no payment plan: its status and dates are managed by CiviSEPA.
+   *
+   * @return bool
+   */
+  private function isSepaMandateRecurringContribution() {
+    if (empty($this->recurringContribution['id']) || !CRM_Core_DAO::checkTableExists('civicrm_sdd_mandate')) {
+      return FALSE;
+    }
+
+    return (bool) CRM_Core_DAO::singleValueQuery(
+      "SELECT 1 FROM civicrm_sdd_mandate WHERE entity_table = 'civicrm_contribution_recur' AND entity_id = %1 LIMIT 1",
+      [1 => [$this->recurringContribution['id'], 'Integer']]
+    );
   }
 
   private function calculateCycleDay() {
