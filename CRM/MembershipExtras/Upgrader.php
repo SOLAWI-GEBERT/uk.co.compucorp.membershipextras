@@ -184,4 +184,22 @@ class CRM_MembershipExtras_Upgrader extends CRM_Extension_Upgrader_Base {
     return TRUE;
   }
 
+  /**
+   * Sets the column default of is_removed on the subscription lines to 0, as
+   * in the schema. Installations created from the fork between 2024-12-09
+   * and the corrected schema have the default 1, so a line inserted without
+   * the field counted as removed. Only the default changes, rows are kept.
+   *
+   * @return bool
+   */
+  public function upgrade_1004(): bool {
+    if (CRM_Core_BAO_SchemaHandler::checkIfFieldExists('membershipextras_subscription_line', 'is_removed')) {
+      CRM_Core_DAO::executeQuery(
+        'ALTER TABLE membershipextras_subscription_line ALTER COLUMN is_removed SET DEFAULT 0'
+      );
+    }
+
+    return TRUE;
+  }
+
 }
