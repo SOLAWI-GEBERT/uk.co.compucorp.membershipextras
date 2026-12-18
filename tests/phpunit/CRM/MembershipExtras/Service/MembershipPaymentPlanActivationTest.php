@@ -14,7 +14,7 @@ class CRM_MembershipExtras_Service_MembershipPaymentPlanActivationTest extends B
 
   private $testRollingMembershipTypePriceFieldValue;
 
-  public function setUp() {
+  public function setUp(): void {
     $this->createTestRollingMembershipType();
   }
 

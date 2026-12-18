@@ -46,7 +46,7 @@ class CRM_MembershipExtras_Page_InstalmentScheduleTest extends BaseHeadlessTest 
     $this->assertNotNull($page->get_template_vars('prorated_unit'));
   }
 
-  public function tearDown() {
+  public function tearDown(): void {
     parent::tearDown();
     $_REQUEST['schedule'] = NULL;
     $_REQUEST['start_date'] = NULL;

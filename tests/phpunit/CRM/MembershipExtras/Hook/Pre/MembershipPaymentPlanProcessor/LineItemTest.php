@@ -29,7 +29,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_LineItemTest 
    */
   private $membership;
 
-  public function setUp() {
+  public function setUp(): void {
     //We mocked membership ID as the membership ID is always when
     //Contribution pre_process hook is called.
     MembershipPaymentPlanProcessor::$membership_id = $this->membership['id'];;

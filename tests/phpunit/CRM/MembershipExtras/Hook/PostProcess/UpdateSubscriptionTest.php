@@ -17,7 +17,7 @@ class CRM_MembershipExtras_Hook_PostProcess_UpdateSubscriptionTest extends BaseH
    */
   private $updateSubscriptionForm;
 
-  public function setUp() {
+  public function setUp(): void {
     civicrm_api3('Setting', 'create', [
       'membershipextras_paymentplan_days_to_renew_in_advance' => 0,
     ]);
