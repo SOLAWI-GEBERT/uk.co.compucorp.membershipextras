@@ -45,6 +45,15 @@ class CRM_MembershipExtras_Service_MembershipPeriodType_FixedPeriodTypeCalculato
    */
   private $membershipTypes;
 
+  /**
+   * Price-per-period ("reverse") calculation. Never set so far: the constructor
+   * takes no such argument, so the pro rata calculation always runs non-reverse.
+   * Declared so that reading it no longer raises "Undefined property".
+   *
+   * @var bool
+   */
+  private $reverse = FALSE;
+
   public function __construct(array $membershipTypes) {
     $this->instalmentTaxAmountCalculator = new MembershipInstalmentTaxAmountCalculator();
     $this->membershipTypes = $membershipTypes;

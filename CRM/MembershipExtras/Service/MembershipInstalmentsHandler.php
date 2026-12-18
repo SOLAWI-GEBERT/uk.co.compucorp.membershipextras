@@ -49,9 +49,19 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsHandler {
    */
   private $instalmentsCount = 0;
 
-  public function __construct($currentRecurContributionId, DateTime $startdate) {
+  /**
+   * @param int $currentRecurContributionId
+   * @param DateTime|null $startdate
+   *   Start of the payment plan. Without it the start date of the recurring
+   *   contribution is used (callers that do not know the membership start:
+   *   webform, tests).
+   */
+  public function __construct($currentRecurContributionId, ?DateTime $startdate = NULL) {
     $this->setCurrentRecurContribution($currentRecurContributionId);
     $this->setLastContribution();
+    if ($startdate === NULL) {
+      $startdate = new DateTime($this->currentRecurContribution['start_date']);
+    }
     if (SettingsManager::getEnableFixedDay())
     {
         $this->updateRecuringContributionReceiveDate($startdate);
@@ -243,7 +253,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsHandler {
 
     $contribution = CRM_Contribute_BAO_Contribution::create($params);
 
-    $contributionSoftParams = $params['soft_credit'];
+    $contributionSoftParams = $params['soft_credit'] ?? NULL;
     if (!empty($contributionSoftParams)) {
       $contributionSoftParams['contribution_id'] = $contribution->id;
       $contributionSoftParams['currency'] = $contribution->currency;

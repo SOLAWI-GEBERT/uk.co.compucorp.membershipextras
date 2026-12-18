@@ -32,6 +32,22 @@ class CRM_MembershipExtras_Test_Fabricator_MembershipType extends BaseFabricator
   ];
 
   /**
+   * Membership type names are unique per domain (UI_name_domain_id). Tests
+   * reuse fixed names, so a taken name gets a suffix.
+   *
+   * @param array $params
+   *
+   * @return mixed
+   */
+  public static function fabricate(array $params = []) {
+    if (!empty($params['name']) && civicrm_api3('MembershipType', 'getcount', ['name' => $params['name']])) {
+      $params['name'] .= ' ' . uniqid();
+    }
+
+    return parent::fabricate($params);
+  }
+
+  /**
    * Fabricates and returns the membership
    * type entity using the BAO class
    * instead of using API.

@@ -32,7 +32,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_LineItemTest 
   public function setUp(): void {
     //We mocked membership ID as the membership ID is always when
     //Contribution pre_process hook is called.
-    MembershipPaymentPlanProcessor::$membership_id = $this->membership['id'];;
+    MembershipPaymentPlanProcessor::$membership_id = $this->membership['id'] ?? NULL;
   }
 
   /**
@@ -160,7 +160,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipPaymentPlanProcessor_LineItemTest 
 
     if (is_null($priceSet)) {
       $this->priceSet = $this->mockPriceSet();
-      $priceField = $this->mockPriceField($this->priceSet['id'], 'price field for price set ' . $priceSet['id']);
+      $priceField = $this->mockPriceField($this->priceSet['id'], 'price field for price set ' . $this->priceSet['id']);
     }
     else {
       $priceField = $this->mockPriceField($priceSet['id']);

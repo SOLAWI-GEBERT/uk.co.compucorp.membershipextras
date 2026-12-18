@@ -50,7 +50,7 @@ abstract class CRM_MembershipExtras_API_PaymentSchedule_Base {
     $membershipInstalmentsSchedule = new CRM_MembershipExtras_Service_MembershipInstalmentsSchedule(
       $membershipTypes,
       $this->params['schedule'],
-      (bool)$this->params['reverse']
+      !empty($this->params['reverse'])
     );
 
     if (!empty($nonMembershipPriceFieldValues)) {

@@ -129,7 +129,6 @@ class CRM_MembershipExtras_Test_Fabricator_PaymentPlanOrder {
       'contribution_status_id' => self::$paymentPlanMembershipOrder->paymentPlanStatus,
       'is_test' => 0,
       'auto_renew' => isset(self::$paymentPlanMembershipOrder->autoRenew) ? self::$paymentPlanMembershipOrder->autoRenew : 1,
-      'cycle_day' => 1,
       'payment_processor_id' => self::$paymentPlanMembershipOrder->paymentProcessor,
       'financial_type_id' => self::$paymentPlanMembershipOrder->financialType,
       'payment_instrument_id' => self::$paymentPlanMembershipOrder->paymentMethod,
@@ -333,7 +332,7 @@ class CRM_MembershipExtras_Test_Fabricator_PaymentPlanOrder {
    * @param int $recurringContributionId
    */
   private static function createRemainingInstalments($recurringContributionId) {
-    $instalmentsHandler = new CRM_MembershipExtras_Service_MembershipInstalmentsHandler($recurringContributionId);
+    $instalmentsHandler = new CRM_MembershipExtras_Service_MembershipInstalmentsHandler($recurringContributionId, NULL);
     $instalmentsHandler->createRemainingInstalmentContributionsUpfront();
   }
 

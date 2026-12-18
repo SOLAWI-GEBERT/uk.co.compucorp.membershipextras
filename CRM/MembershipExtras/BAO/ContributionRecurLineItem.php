@@ -21,7 +21,7 @@ class CRM_MembershipExtras_BAO_ContributionRecurLineItem extends CRM_MembershipE
       $params['is_removed'] = 0;
     }
 
-    CRM_Utils_Hook::pre($hook, $entityName, $params['id'], $params);
+    CRM_Utils_Hook::pre($hook, $entityName, $params['id'] ?? NULL, $params);
     $instance = new $className();
     $instance->copyValues($params);
     $instance->save();

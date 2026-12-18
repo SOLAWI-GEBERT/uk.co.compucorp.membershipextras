@@ -22,7 +22,7 @@ class CRM_MembershipExtras_API_PaymentSchedule_PriceValues extends CRM_Membershi
    */
   public function __construct($params) {
     $this->params = $params;
-    $this->reverse = (bool)$this->params['reverse'];
+    $this->reverse = !empty($this->params['reverse']);
   }
 
   /**

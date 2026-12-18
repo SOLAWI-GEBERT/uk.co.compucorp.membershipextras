@@ -89,7 +89,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
    *
    * @throws CRM_MembershipExtras_Exception_InvalidMembershipTypeInstalment
    */
-  public function __construct(array $membershipTypes, string $schedule, $reverse) {
+  public function __construct(array $membershipTypes, string $schedule, $reverse = FALSE) {
     $this->membershipInstalmentTaxAmountCalculator = new CRM_MembershipExtras_Service_MembershipInstalmentTaxAmountCalculator();
     $this->membershipTypes = $membershipTypes;
     $this->schedule = $schedule;

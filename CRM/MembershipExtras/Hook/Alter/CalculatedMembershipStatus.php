@@ -133,10 +133,10 @@ class CRM_MembershipExtras_Hook_Alter_CalculatedMembershipStatus {
    */
   private function recalculateMembershipStatus(&$calculatedStatus) {
     foreach (self::$memberShipStatuses as $status) {
-      $statusStartEvent = $status['start_event'];
+      $statusStartEvent = (string) ($status['start_event'] ?? '');
       $startEventIsArrearsRelated = stripos($statusStartEvent, 'arrears') !== false;
 
-      $statusEndEvent = $status['end_event'];
+      $statusEndEvent = (string) ($status['end_event'] ?? '');
       $endEventIsArrearsRelated = stripos($statusEndEvent, 'arrears') !== false;
 
       if (!$startEventIsArrearsRelated && !$endEventIsArrearsRelated) {
