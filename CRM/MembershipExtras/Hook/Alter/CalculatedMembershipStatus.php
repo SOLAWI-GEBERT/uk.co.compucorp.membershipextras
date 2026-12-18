@@ -150,17 +150,17 @@ class CRM_MembershipExtras_Hook_Alter_CalculatedMembershipStatus {
       }
 
       $startEvent = $this->checkEvent(
-        $status['start_event'],
+        $statusStartEvent,
         $this->calculationArguments['status_date'],
-        $status['start_event_adjust_unit'],
-        $status['start_event_adjust_interval']
+        ($status['start_event_adjust_unit'] ?? NULL),
+        ($status['start_event_adjust_interval'] ?? NULL)
       );
 
       $endEvent = $this->checkEvent(
-        $status['end_event'],
+        $statusEndEvent,
         $this->calculationArguments['status_date'],
-        $status['start_event_adjust_unit'],
-        $status['start_event_adjust_interval']
+        ($status['start_event_adjust_unit'] ?? NULL),
+        ($status['start_event_adjust_interval'] ?? NULL)
       );
 
       if ($startEvent && !$endEvent) {
