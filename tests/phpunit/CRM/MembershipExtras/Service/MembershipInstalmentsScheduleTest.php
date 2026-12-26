@@ -634,6 +634,17 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsScheduleTest extends Bas
     $this->getMembershipInstalmentsSchedule([$membershipType], MembershipInstalmentsSchedule::ANNUAL);
   }
 
+  public function testDurationIntervalExceptionNamesTheMembershipTypeAndItsDuration() {
+    $twelveMonthsType = MembershipTypeFabricator::fabricate(array_merge($this->defaultRollingMembershipTypeParams,
+      ['duration_unit' => 'month', 'duration_interval' => 12, 'name' => 'Twelve months', 'period_type' => 'rolling']
+    ));
+    $membershipType = CRM_Member_BAO_MembershipType::findById($twelveMonthsType['id']);
+
+    $this->expectException(InvalidMembershipTypeInstalment::class);
+    $this->expectExceptionMessage('Membership type "Twelve months" has a duration of 12 x "month"');
+    $this->getMembershipInstalmentsSchedule([$membershipType], MembershipInstalmentsSchedule::MONTHLY);
+  }
+
   /**
    * @param array $priceFieldValue
    * @return CRM_Member_DAO_MembershipType

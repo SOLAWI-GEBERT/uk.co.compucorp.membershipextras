@@ -36,6 +36,40 @@ class CRM_MembershipExtras_API_PaymentSchedule_MembershipTypeTest extends BaseHe
     $schedule->getPaymentSchedule();
   }
 
+  public function testValidateMembershipTypesRejectsDurationOfTwelveMonths() {
+    $membershipType = MembershipTypeFabricator::fabricate([
+      'name' => 'Twelve months',
+      'period_type' => 'rolling',
+      'duration_unit' => 'month',
+      'minimum_fee' => 120,
+      'duration_interval' => 12,
+    ]);
+    $schedule = new CRM_MembershipExtras_API_PaymentSchedule_MembershipType([
+      'schedule' => Schedule::MONTHLY,
+      'membership_type_id' => $membershipType['id'],
+    ]);
+
+    $this->expectException(CRM_MembershipExtras_Exception_InvalidMembershipTypeInstalment::class);
+    $schedule->validateMembershipTypes();
+  }
+
+  public function testValidateMembershipTypesAcceptsDurationOfOneYear() {
+    $membershipType = MembershipTypeFabricator::fabricate([
+      'name' => 'One year',
+      'period_type' => 'rolling',
+      'duration_unit' => 'year',
+      'minimum_fee' => 120,
+      'duration_interval' => 1,
+    ]);
+    $schedule = new CRM_MembershipExtras_API_PaymentSchedule_MembershipType([
+      'schedule' => Schedule::MONTHLY,
+      'membership_type_id' => $membershipType['id'],
+    ]);
+
+    $schedule->validateMembershipTypes();
+    $this->addToAssertionCount(1);
+  }
+
   /**
    * Test get monthly instalments for rolling membership type
    *

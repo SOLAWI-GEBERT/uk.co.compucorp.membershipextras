@@ -39,4 +39,11 @@ class CRM_MembershipExtras_API_PaymentSchedule_MembershipType extends CRM_Member
     return $this->getMembershipTypeScheduleOptions($this->membershipType);
   }
 
+  /**
+   * @return CRM_Member_DAO_MembershipType[]
+   */
+  protected function getMembershipTypes() {
+    return [$this->membershipType];
+  }
+
 }

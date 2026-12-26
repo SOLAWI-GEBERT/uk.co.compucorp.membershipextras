@@ -19,6 +19,21 @@ abstract class CRM_MembershipExtras_API_PaymentSchedule_Base {
   abstract public function getPaymentScheduleOptions();
 
   /**
+   * @return CRM_Member_DAO_MembershipType[]
+   */
+  abstract protected function getMembershipTypes();
+
+  /**
+   * Checks that the membership types can be paid by instalments, without
+   * calculating the schedule.
+   *
+   * @throws CRM_MembershipExtras_Exception_InvalidMembershipTypeInstalment
+   */
+  public function validateMembershipTypes() {
+    new InstalmentSchedule($this->getMembershipTypes(), $this->params['schedule'], !empty($this->params['reverse']));
+  }
+
+  /**
    * Validates the schedule param
    *
    * @throws API_Exception

@@ -1,5 +1,6 @@
 <?php
 
+use CRM_MembershipExtras_ExtensionUtil as E;
 use CRM_MembershipExtras_Exception_InvalidMembershipTypeInstalment as InvalidMembershipTypeInstalment;
 use CRM_MembershipExtras_Service_MembershipInstalmentAmountCalculator as InstalmentAmountCalculator;
 use CRM_MembershipExtras_Service_MembershipPeriodType_FixedPeriodTypeCalculator as FixedPeriodTypeCalculator;
@@ -279,7 +280,10 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
     $periodTypes = [];
     foreach ($this->membershipTypes as $membershipType) {
       if ($membershipType->duration_interval != 1) {
-        throw new InvalidMembershipTypeInstalment(ts(InvalidMembershipTypeInstalment::DURATION_INTERVAL));
+        throw new InvalidMembershipTypeInstalment(E::ts(
+          'Membership type "%1" has a duration of %2 x "%3". A payment plan needs a duration of exactly 1 month, 1 year or lifetime. Change the duration of the membership type.',
+          [1 => $membershipType->name, 2 => $membershipType->duration_interval, 3 => $membershipType->duration_unit]
+        ));
       }
       if ($membershipType->period_type == 'fixed') {
         if ($membershipType->duration_unit != 'year') {

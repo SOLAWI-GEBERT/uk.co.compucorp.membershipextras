@@ -48,6 +48,15 @@ class CRM_MembershipExtras_API_PaymentSchedule_PriceValues extends CRM_Membershi
     return $this->getMembershipTypeScheduleOptions($this->membershipTypes[0]);
   }
 
+  /**
+   * @return CRM_Member_DAO_MembershipType[]
+   */
+  protected function getMembershipTypes() {
+    $this->processPriceFieldValues();
+
+    return $this->membershipTypes;
+  }
+
   private function processPriceFieldValues() {
     $priceFieldValues = $this->params['price_field_values']['IN'];
 

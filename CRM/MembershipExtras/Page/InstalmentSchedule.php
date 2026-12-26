@@ -69,6 +69,7 @@ class CRM_MembershipExtras_Page_InstalmentSchedule extends CRM_Core_Page {
     $params['start_date'] = CRM_Utils_Request::retrieve('start_date', 'String');
     $params['join_date'] = CRM_Utils_Request::retrieve('join_date', 'String');
 
+    $this->rejectMembershipTypesWithoutInstalments($action, $params);
 
     try {
       $result = civicrm_api3('PaymentSchedule', $action, $params);
@@ -102,6 +103,37 @@ class CRM_MembershipExtras_Page_InstalmentSchedule extends CRM_Core_Page {
         'error_message' => $e->getMessage(),
       ];
       CRM_Core_Page_AJAX::returnJsonResponse($errorResponse);
+    }
+  }
+
+  /**
+   * Answers with the reason when a selected membership type cannot be paid by
+   * instalments. That is a configuration the user can correct, so it is
+   * reported here instead of failing in the API, which would log an error.
+   *
+   * @param string $action
+   * @param array $params
+   */
+  private function rejectMembershipTypesWithoutInstalments($action, array $params) {
+    $reason = NULL;
+    try {
+      $paymentSchedule = $action === 'getbypricefieldvalues'
+        ? new CRM_MembershipExtras_API_PaymentSchedule_PriceValues($params)
+        : new CRM_MembershipExtras_API_PaymentSchedule_MembershipType($params);
+      $paymentSchedule->validateMembershipTypes();
+    }
+    catch (CRM_MembershipExtras_Exception_InvalidMembershipTypeInstalment $e) {
+      $reason = $e->getMessage();
+    }
+    catch (Exception $e) {
+      // Any other problem is reported by the API call that follows.
+    }
+
+    if ($reason !== NULL) {
+      CRM_Core_Page_AJAX::returnJsonResponse([
+        'is_error' => TRUE,
+        'error_message' => $reason,
+      ]);
     }
   }
 
