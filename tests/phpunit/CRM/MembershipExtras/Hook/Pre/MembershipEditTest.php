@@ -118,7 +118,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEditTest extends BaseHeadlessTest 
     $hook = new MembershipEditHook($membershipParams['id'], $membershipParams, $contributions[0]['id'], $paymentType);
     $hook->preProcess();
 
-    $this->assertTrue(!isset($membership['end_date']));
+    $this->assertArrayNotHasKey('end_date', $membershipParams);
   }
 
   public function testPreventExtendingPaymentPlanMembershipOnRecordingPayment() {
@@ -144,7 +144,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEditTest extends BaseHeadlessTest 
     $hook = new MembershipEditHook($membershipParams['id'], $membershipParams, NULL, $paymentType);
     $hook->preProcess();
 
-    $this->assertTrue(!isset($membership['end_date']));
+    $this->assertArrayNotHasKey('end_date', $membershipParams);
     CRM_Utils_GlobalStack::singleton()->pop();
   }
 
@@ -172,8 +172,47 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEditTest extends BaseHeadlessTest 
     $hook = new MembershipEditHook($membershipParams['id'], $membershipParams, NULL, $paymentType);
     $hook->preProcess();
 
-    $this->assertTrue(!isset($membership['end_date']));
+    $this->assertArrayNotHasKey('end_date', $membershipParams);
     CRM_Utils_GlobalStack::singleton()->pop();
+  }
+
+  /**
+   * MB-52: every paid instalment extended a running membership by one term.
+   */
+  public function testPayingInstalmentsDoesNotExtendTheMembership() {
+    $type = $this->createMembershipType([
+      'name' => 'Main Rolling Membership',
+      'period_type' => 'rolling',
+      'minimum_fee' => 60,
+      'duration_interval' => 12,
+      'duration_unit' => 'month',
+    ]);
+    $paymentPlan = $this->createPaymentPlan($type);
+    $contributions = $this->getPaymentPlanContributions($paymentPlan['id']);
+    $membershipId = $this->getPaymentPlanRenewableMemberships($paymentPlan['id'])[0]['id'];
+    $get = function () use ($membershipId) {
+      return CRM_Core_DAO::executeQuery('SELECT m.start_date, m.end_date, s.name AS status FROM civicrm_membership m
+        INNER JOIN civicrm_membership_status s ON s.id = m.status_id WHERE m.id = %1', [1 => [$membershipId, 'Integer']])->fetchAll()[0];
+    };
+
+    // running, and already ended when the last instalments are paid
+    foreach (['+2 months' => 'Current', '-6 months' => 'Expired'] as $end => $status) {
+      $endDate = date('Y-m-d', strtotime($end));
+      $startDate = date('Y-m-d', strtotime($endDate . ' -12 months +1 day'));
+      CRM_Core_DAO::executeQuery("UPDATE civicrm_membership SET join_date = %2, start_date = %2, end_date = %3,
+        status_id = (SELECT id FROM civicrm_membership_status WHERE name = 'Current') WHERE id = %1",
+        [1 => [$membershipId, 'Integer'], 2 => [$startDate, 'String'], 3 => [$endDate, 'String']]);
+      foreach (array_splice($contributions, 0, 2) as $contribution) {
+        // a new request does not know the contribution yet
+        $params = ['id' => $membershipId, 'membership_activity_status' => 'Completed', 'contribution_recur_id' => $paymentPlan['id'],
+          'end_date' => date('Ymd', strtotime($endDate . ' +1 year')), 'status_id' => 1];
+        (new MembershipEditHook($membershipId, $params, NULL, ''))->preProcess();
+        $this->assertArrayNotHasKey('end_date', $params);
+
+        civicrm_api3('Payment', 'create', ['contribution_id' => $contribution['id'], 'total_amount' => $contribution['total_amount']]);
+        $this->assertEquals(['start_date' => $startDate, 'end_date' => $endDate, 'status' => $status], $get());
+      }
+    }
   }
 
   public function testMembershipNotInPaymentPlanIsNotPreventedFromExtending() {

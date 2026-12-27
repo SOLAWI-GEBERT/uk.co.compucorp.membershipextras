@@ -61,7 +61,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEdit {
    * Preprocesses parameters used for Membership operations.
    */
   public function preProcess() {
-    if ($this->paymentContributionID || $this->isRecordingPayment() || $this->isBulkStatusUpdate()) {
+    if ($this->isCompletingPayment() || $this->paymentContributionID || $this->isRecordingPayment() || $this->isBulkStatusUpdate()) {
       $this->preventExtendingPaymentPlanMembership();
     }
 
@@ -77,6 +77,20 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEdit {
     if ($this->isOfflinePaymentPlanMembership()) {
       $this->verifyMembershipStartDate();
     }
+  }
+
+  /**
+   * Core extends the memberships of every contribution that gets completed,
+   * no matter how: payment form, API (e.g. assignment of SEPA payments) or
+   * a status change. The contribution itself is only saved afterwards, so its
+   * ID is not known here yet, but core marks the call with the status of the
+   * membership activity. The renewal form does the same and may extend.
+   *
+   * @return bool
+   */
+  private function isCompletingPayment() {
+    return CRM_Utils_Array::value('membership_activity_status', $this->params) === 'Completed'
+      && !(CRM_Utils_Request::retrieve('action', 'String') & CRM_Core_Action::RENEW);
   }
 
   private function isRecordingPayment() {
@@ -154,6 +168,27 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEdit {
   public function preventExtendingPaymentPlanMembership() {
     if ($this->isOfflinePaymentPlanMembership()) {
       unset($this->params['end_date']);
+      if ($this->isCompletingPayment()) {
+        $this->recalculateStatus();
+      }
+    }
+  }
+
+  /**
+   * Core has calculated the status with the extended dates. Without the
+   * extension a membership that has ended would be shown as current.
+   */
+  private function recalculateStatus() {
+    if (empty($this->params['status_id']) || !empty($this->params['is_override'])) {
+      return;
+    }
+    $membership = civicrm_api3('Membership', 'getsingle', ['id' => $this->id]);
+    $status = CRM_Member_BAO_MembershipStatus::getMembershipStatusByDate(
+      CRM_Utils_Array::value('start_date', $membership), CRM_Utils_Array::value('end_date', $membership),
+      CRM_Utils_Array::value('join_date', $membership), 'now', TRUE, $membership['membership_type_id'], $membership
+    );
+    if (!empty($status['id'])) {
+      $this->params['status_id'] = $status['id'];
     }
   }
 
@@ -205,6 +240,10 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEdit {
    *   if no recurring contribution exist.
    */
   private function getMembershipRecurringContributionID() {
+    if ($this->isCompletingPayment() && !empty($this->params['contribution_recur_id'])) {
+      return $this->params['contribution_recur_id'];
+    }
+
     if (!empty($this->paymentContributionID)) {
       return $this->getRecurringContributionIDFromContributionID($this->paymentContributionID);
     }
