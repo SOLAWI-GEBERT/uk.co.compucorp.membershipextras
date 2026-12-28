@@ -138,7 +138,7 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEditTest extends BaseHeadlessTest 
     $paymentType = 'owed';
 
     $tmpGlobals = [];
-    $tmpGlobals['_REQUEST']['entryURL'] = 'action=add&id=' . $contributions[0]['id'];
+    $tmpGlobals['_REQUEST']['entryURL'] = 'http://localhost/civicrm/payment?action=add&amp;id=' . $contributions[0]['id'];
     CRM_Utils_GlobalStack::singleton()->push($tmpGlobals);
 
     $hook = new MembershipEditHook($membershipParams['id'], $membershipParams, NULL, $paymentType);
@@ -164,7 +164,8 @@ class CRM_MembershipExtras_Hook_Pre_MembershipEditTest extends BaseHeadlessTest 
     $paymentType = 'owed';
 
     $tmpGlobals = [];
-    $tmpGlobals['_REQUEST']['q'] = 'civicrm/contribute/search';
+    $urlVar = CRM_Core_Config::singleton()->userFrameworkURLVar;
+    $tmpGlobals['_GET'][$urlVar] = $tmpGlobals['_REQUEST'][$urlVar] = 'civicrm/contribute/search';
     $tmpGlobals['_REQUEST']['_qf_Status_next'] = 'Update Pending Status';
     $tmpGlobals['_REQUEST']['contribution_status_id'] = '1';
     CRM_Utils_GlobalStack::singleton()->push($tmpGlobals);
