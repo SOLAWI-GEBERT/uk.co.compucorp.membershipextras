@@ -13,6 +13,14 @@ use CRM_MembershipExtras_SettingsManager as SettingsManager;
 trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
 
   /**
+   * Period type of the Itemmanager period of the price set, set by
+   * getInstalmentsNumber(). Month without price set.
+   *
+   * @var int
+   */
+  private $itemmanagerPeriodType = CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::PERIOD_TYPE_MONTH;
+
+  /**
    * Gets Membership start date
    *
    * @param int $membershipTypeId
@@ -75,6 +83,7 @@ trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
         $priceValues);
 
         $reverse = (bool)$resultData['ItemManagerPeriod']['reverse'];
+        $this->itemmanagerPeriodType = (int) $resultData['ItemManagerPeriod']['period_type'];
 
         $season = NULL;
         if (is_array($resultData['ItemManagerPeriod']) && $startDate instanceof DateTime) {
@@ -91,7 +100,8 @@ trait CRM_MembershipExtras_Helper_InstalmentHelperTrait {
 
         $instalmentCount = CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getInstalmentCountForPeriods(
           $resultData['InstalmentInterval'],
-          $schedule
+          $schedule,
+          $resultData['ItemManagerPeriod']['period_type']
         );
 
         return [$instalmentCount, $reverse, NULL];

@@ -1,5 +1,7 @@
 <?php
 
+use CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule as ItemManagerInstalmentSchedule;
+
 /**
  * Class CRM_MembershipExtras_API_PriceValues
  */
@@ -45,7 +47,13 @@ class CRM_MembershipExtras_API_PaymentSchedule_PriceValues extends CRM_Membershi
   public function getPaymentScheduleOptions() {
     $this->processPriceFieldValues();
 
-    return $this->getMembershipTypeScheduleOptions($this->membershipTypes[0]);
+    $options = $this->getMembershipTypeScheduleOptions($this->membershipTypes[0]);
+    if (!CRM_MembershipExtras_SettingsManager::getAllowItemmanager()) {
+      return $options;
+    }
+
+    // A price per quarter or year can not be paid in shorter instalments.
+    return ItemManagerInstalmentSchedule::filterSchedules($options, array_keys($this->params['price_field_values']['IN'])) ?: $options;
   }
 
   /**

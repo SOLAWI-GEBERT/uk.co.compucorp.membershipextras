@@ -190,6 +190,9 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
         if ($this->schedule == self::QUARTERLY) {
           $intervalSpec = 'P3M';
         }
+        elseif ($this->schedule == self::ANNUAL) {
+          $intervalSpec = 'P1Y';
+        }
 
         $params['previous_instalment_date'] = $previousInstalmentDate;
 
@@ -265,7 +268,7 @@ class CRM_MembershipExtras_Service_MembershipInstalmentsSchedule {
 
     if (SettingsManager::getAllowItemmanager()) {
       $this->instalmentCalculator->setPeriodsPerInstalment(
-        CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getPeriodsPerInstalment($this->schedule)
+        CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule::getPeriodsPerInstalment($this->schedule, $this->itemmanagerPeriodType)
       );
     }
   }

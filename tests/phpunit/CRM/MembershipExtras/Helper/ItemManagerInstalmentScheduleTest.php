@@ -120,4 +120,34 @@ class CRM_MembershipExtras_Helper_ItemManagerInstalmentScheduleTest extends Base
     $this->assertNull(Helper::getPaymentPlanSchedule('month', 1, 9));
   }
 
+  public function testPeriodsPerInstalmentOfQuartersAndYears() {
+    $this->assertSame(1, Helper::getPeriodsPerInstalment('quarterly', 4));
+    $this->assertSame(4, Helper::getPeriodsPerInstalment('annual', 4));
+    $this->assertSame(1, Helper::getPeriodsPerInstalment('annual', 3));
+    $this->assertSame(4, Helper::getInstalmentCountForPeriods(4, 'quarterly', 4));
+    $this->assertSame(1, Helper::getInstalmentCountForPeriods(4, 'annual', 4));
+  }
+
+  /**
+   * @dataProvider schedulesShorterThanThePeriod
+   */
+  public function testScheduleShorterThanThePeriodIsRejected($schedule, $periodType) {
+    $this->expectException(CRM_Core_Exception::class);
+    Helper::getPeriodsPerInstalment($schedule, $periodType);
+  }
+
+  public function schedulesShorterThanThePeriod() {
+    return [['monthly', 4], ['monthly', 3], ['quarterly', 3]];
+  }
+
+  public function testSeasonPlanInQuartersAndYears() {
+    $quarters = ['period_start_on' => '2026-04-01', 'period_type' => 4];
+    $plan = Helper::getSeasonPlan($quarters, 4, 'quarterly', new DateTime('2026-08-01'));
+    $this->assertSame([3, 4, '2027-03-31'], [$plan['instalments'], $plan['full_instalments'], $plan['end_date']->format('Y-m-d')]);
+
+    $year = ['period_start_on' => '2026-04-01', 'period_type' => 3];
+    $plan = Helper::getSeasonPlan($year, 1, 'annual', new DateTime('2026-04-01'));
+    $this->assertSame([1, 1, '2027-03-31'], [$plan['instalments'], $plan['full_instalments'], $plan['end_date']->format('Y-m-d')]);
+  }
+
 }

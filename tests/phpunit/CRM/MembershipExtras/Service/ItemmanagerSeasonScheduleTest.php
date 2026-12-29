@@ -170,4 +170,55 @@ class CRM_MembershipExtras_Service_ItemmanagerSeasonScheduleTest extends BaseHea
     $this->assertSame(array_fill(0, 12, 120.0), $this->amounts($result));
   }
 
+  private function setPeriod(array $values) {
+    \Civi\Api4\ItemmanagerPeriods::update(FALSE)->addWhere('id', '=', $this->periodId)->setValues($values)->execute();
+  }
+
+  public function testPeriodInQuarters() {
+    $this->setPeriod(['periods' => 4, 'period_type' => 4]);
+    $result = $this->generate('quarterly', '2026-04-01');
+
+    $this->assertSame(['2026-04-01 00:00:00', '2026-07-01 00:00:00', '2026-10-01 00:00:00', '2027-01-01 00:00:00'], $this->dates($result));
+    $this->assertSame([30.0, 30.0, 30.0, 30.0], $this->amounts($result));
+    $this->assertSame('2027-03-31', $result['membership_end_date']);
+  }
+
+  public function testReversePriceInQuartersIsThePriceOfOneQuarter() {
+    $this->setPeriod(['periods' => 4, 'period_type' => 4, 'reverse' => TRUE]);
+    $this->assertSame(array_fill(0, 4, 120.0), $this->amounts($this->generate('quarterly', '2026-04-01')));
+  }
+
+  public function testPeriodOfOneYear() {
+    $this->setPeriod(['periods' => 1, 'period_type' => 3]);
+    $result = $this->generate('annual', '2026-04-01');
+
+    $this->assertSame(['2026-04-01 00:00:00'], $this->dates($result));
+    $this->assertSame([120.0], $this->amounts($result));
+    $this->assertSame('2027-03-31', $result['membership_end_date']);
+  }
+
+  public function testInstalmentsOfTwoYearsAreAYearApart() {
+    $this->setPeriod(['periods' => 2, 'period_type' => 3]);
+    $this->assertSame(['2026-04-01 00:00:00', '2027-04-01 00:00:00'], $this->dates($this->generate('annual', '2026-04-01')));
+  }
+
+  public function testMonthlyScheduleOfAYearlyPriceIsRejected() {
+    $this->setPeriod(['periods' => 1, 'period_type' => 3]);
+    $this->expectException(CRM_Core_Exception::class);
+    $this->expectExceptionMessage('Annual');
+    $this->generate('monthly', '2026-04-01');
+  }
+
+  public function testOnlyFittingSchedulesAreOffered() {
+    $options = ['monthly' => 'M', 'quarterly' => 'Q', 'annual' => 'A'];
+    $offered = function () use ($options) {
+      return array_keys(Helper::filterSchedules($options, array_keys($this->priceValues())));
+    };
+    $this->assertSame(['monthly', 'quarterly', 'annual'], $offered());
+    $this->setPeriod(['periods' => 4, 'period_type' => 4]);
+    $this->assertSame(['quarterly', 'annual'], $offered());
+    $this->setPeriod(['periods' => 1, 'period_type' => 3]);
+    $this->assertSame(['annual'], $offered());
+  }
+
 }
