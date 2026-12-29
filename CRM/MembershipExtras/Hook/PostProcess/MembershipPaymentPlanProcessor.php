@@ -89,7 +89,8 @@ class CRM_MembershipExtras_Hook_PostProcess_MembershipPaymentPlanProcessor
         $instalmentDetails = InstalmentScheduleHelper::getInstalmentDetails($paymentPlanSchedule, $this->form->_id);
         $instalmentsCount = $instalmentDetails['instalments_count'];
         $reverse = false;
-        if ($instalmentsCount == 1) {
+        // the count per schedule is 1 for annual, but a season of the Itemmanager can have several annual instalments
+        if ($instalmentsCount == 1 && count($this->userselection['payments'] ?? []) <= 1) {
             $this->updateNextScheduledContributionDate();
             return;
         }

@@ -101,6 +101,30 @@ class CRM_MembershipExtras_Service_ItemmanagerSeasonScheduleTest extends BaseHea
     $this->assertEquals(6, $data['InstalmentInterval']);
   }
 
+  /**
+   * Four instalments of one year would be due one year apart; with months the exception stays possible.
+   */
+  public function testMoreInstalmentsThanYearsAreRejected() {
+    \Civi\Api4\ItemmanagerPeriods::update(FALSE)->addWhere('id', '=', $this->periodId)
+      ->setValues(['periods' => 1, 'period_type' => 3])->execute();
+    \Civi\Api4\ItemmanagerSettings::update(FALSE)->addWhere('id', '=', $this->settingId)
+      ->setValues(['enable_period_exception' => TRUE, 'exception_periods' => 4])->execute();
+
+    ob_start();
+    try {
+      Helper::getInstalmentCountBySchedule('annual', new DateTime('2026-04-01'), $this->priceValues());
+      $this->fail('the selection has to be rejected');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $response = json_decode(ob_get_contents(), TRUE);
+    }
+    finally {
+      ob_end_clean();
+    }
+    $this->assertTrue($response['is_error']);
+    $this->assertStringContainsString('period exception', $response['error_message']);
+  }
+
   public function testWholeSeasonMonthly() {
     $result = $this->generate('monthly', '2026-04-01');
 

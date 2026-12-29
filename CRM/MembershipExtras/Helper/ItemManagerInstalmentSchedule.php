@@ -308,6 +308,19 @@ class CRM_MembershipExtras_Helper_ItemManagerInstalmentSchedule {
           ->execute()
           ->single();
 
+      # more instalments than periods would run beyond the season, one quarter or year apart
+      if ($firstSetting['enable_period_exception'] && $firstSetting['exception_periods'] > $relatedPeriod['periods']
+          && (self::MONTHS_OF_PERIOD_TYPE[(int) $relatedPeriod['period_type']] ?? 1) > 1)
+      {
+          $errorResponse = [
+              'is_error' => TRUE,
+              'error_message' => ts('A period exception with more instalments than periods needs a price set with periods of months.'),
+          ];
+          CRM_Core_Page_AJAX::returnJsonResponse($errorResponse);
+
+          return $instalmentData;
+      }
+
       # now we can calculate the base amount
       $instalmentInterval = $firstSetting['enable_period_exception'] ?
                                 $firstSetting['exception_periods']:$relatedPeriod['periods'];

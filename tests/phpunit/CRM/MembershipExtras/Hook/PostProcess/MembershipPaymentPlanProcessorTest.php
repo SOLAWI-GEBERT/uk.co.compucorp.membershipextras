@@ -86,6 +86,37 @@ class CRM_MembershipExtras_Hook_PostProcess_MembershipPaymentPlanProcessorTest e
     $this->assertEquals(1, $membershipPayments['count']);
   }
 
+  /**
+   * An Itemmanager season of two years has two annual instalments, one of a year only one.
+   */
+  public function testAnnualScheduleCreatesEveryInstalmentOfThePreview() {
+    foreach ([1, 2] as $years) {
+      $this->setUpMembershipForm();
+      $this->simulateMembershipSignupForm('annual', 'rolling', '2027-04-01');
+      $_POST['payment_plan_datastorage'] = json_encode([
+        'payments' => array_fill(0, $years, []),
+        'payment_selected' => array_fill(1, $years, 1),
+      ]);
+      try {
+        $processor = new MembershipPaymentPlanProcessor(self::$NEW_MEMBERSHIP_FORM_NAME, $this->form, 'creation');
+        $processor->postProcess();
+      }
+      finally {
+        unset($_POST['payment_plan_datastorage']);
+      }
+      $dates = array_column(civicrm_api3('Contribution', 'get', [
+        'sequential' => 1,
+        'contribution_recur_id' => $this->paymentPlan['id'],
+        'options' => ['sort' => 'receive_date'],
+      ])['values'], 'receive_date');
+      $this->assertCount($years, $dates);
+      if ($years > 1) {
+        // the first contribution comes from the fabricator, with the date of today
+        $this->assertSame('2028-04-01', substr($dates[1], 0, 10));
+      }
+    }
+  }
+
   public function testMonthlyPaymentPlanNextContributionDateWillBePlusOneMonthFromLastContributionDateForRollingMembership() {
     $this->simulateMembershipSignupForm('monthly', 'rolling', date('2020-01-01'));
     $processor = new MembershipPaymentPlanProcessor(self::$NEW_MEMBERSHIP_FORM_NAME, $this->form, 'creation');

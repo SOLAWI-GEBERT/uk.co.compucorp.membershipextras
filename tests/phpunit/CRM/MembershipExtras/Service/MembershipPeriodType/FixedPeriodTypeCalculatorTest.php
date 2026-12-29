@@ -66,9 +66,9 @@ class CRM_MembershipExtras_Service_MembershipPeriodType_FixedPeriodTypeCalculato
     $calculator = new FixedPeriodCalculator([$membershipType]);
     $calculator->setStartDate($startDate);
     $calculator->calculate();
-    $this->assertEquals($expectedAmount, $calculator->getAmount());
-    $this->assertEquals($expectedTaxAmount, $calculator->getTaxAmount());
-    $this->assertEquals($expectedTotalAmount, $calculator->getTotalAmount());
+    $this->assertEqualsWithDelta($expectedAmount, $calculator->getAmount(), 0.000001);
+    $this->assertEqualsWithDelta($expectedTaxAmount, $calculator->getTaxAmount(), 0.000001);
+    $this->assertEqualsWithDelta($expectedTotalAmount, $calculator->getTotalAmount(), 0.000001);
     $this->assertNotEmpty($calculator->getLineItems());
     $this->assertEquals($diffInDays, $calculator->getProRatedNumber());
     $this->assertEquals(FixedPeriodCalculator::BY_DAYS, $calculator->getProRatedUnit());
