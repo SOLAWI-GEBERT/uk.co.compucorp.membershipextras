@@ -1,28 +1,39 @@
 <?xml version="1.0"?>
 <extension key="uk.co.compucorp.membershipextras" type="module">
   <file>membershipextras</file>
-  <name>uk.co.compucorp.membershipextras</name>
-  <description>This extension includes a huge amount of untility features that completes CiviCRM's membership management process. Notebly membership payment in instalments, payment plan management and more.</description>
+  <name>Membership Extras (Solawi fork)</name>
+  <description>Membership fees in instalments: payment plans for memberships and their management.</description>
   <license>AGPL-3.0</license>
   <maintainer>
     <author>Compuco</author>
     <email>hello@compuco.io</email>
   </maintainer>
-  <releaseDate>2023-02-17</releaseDate>
-  <version>07.12.2026</version>
+  <releaseDate>2026-12-30</releaseDate>
+  <version>30.12.2026</version>
   <develStage>forked</develStage>
   <compatibility>
-    <ver>5.79</ver>
+    <ver>6.21</ver>
   </compatibility>
+  <php_compatibility>
+    <ver>8.3</ver>
+    <ver>8.4</ver>
+    <ver>8.5</ver>
+  </php_compatibility>
   <comments>
-    Use a reverse logic for a installment period
+    Fork of SOLAWI-GEBERT for community supported agriculture, tested with CiviCRM 6.21. Do not replace it by a release of Compuco.
+    Instalments follow the periods of the Itemmanager (months, quarters, years) and are due on the first day of a month.
+    Automatic renewal is removed; memberships are renewed with the Itemmanager. Direct debits are collected by CiviSEPA only.
+    Update it together with the Itemmanager (version 5.0.0 or later).
   </comments>
   <civix>
     <namespace>CRM/MembershipExtras</namespace>
     <format>24.09.1</format>
   </civix>
   <urls>
+    <url desc="Main Extension Page">https://github.com/SOLAWI-GEBERT/uk.co.compucorp.membershipextras</url>
+    <url desc="Support">https://github.com/SOLAWI-GEBERT/uk.co.compucorp.membershipextras/issues</url>
     <url desc="Documentation">https://github.com/compucorp/uk.co.compucorp.membershipextras/blob/master/readme.md</url>
+    <url desc="Licensing">http://www.gnu.org/licenses/agpl-3.0.html</url>
   </urls>
   <mixins>
     <mixin>menu-xml@1.0.0</mixin>
